@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redirecting... | IKONIX Calibration Qatar</title>
+  <meta name="robots" content="noindex, follow" />
+  <script>
+    (function () {
+      var l = window.location;
+      var origin = l.protocol + '//' + l.host;
+      var rawPath = (l.pathname || '/').replace(/\/+$/, '') || '/';
+      var lower = rawPath.toLowerCase();
+      var params = new URLSearchParams(l.search || '');
+      var hash = l.hash || '';
+
+      // Avoid redirect loops if __p is already present
+      if (params.has('__p')) {
+        l.replace(origin + '/' + hash);
+        return;
+      }
+
+      // 1) Legacy query links (?slug=, ?product=, ?name=, ?id=, ?p=, ?q=)
+      var qProd = params.get('slug') || params.get('product') || params.get('name') || params.get('id') || params.get('p') || '';
+      if (qProd) {
+        l.replace(origin + '/?__p=' + encodeURIComponent('/product-view/' + qProd));
+        return;
+      }
+      var qSearch = params.get('q') || params.get('search') || '';
+      if (qSearch) {
+        l.replace(origin + '/?__p=' + encodeURIComponent('/products?q=' + qSearch));
+        return;
+      }
+
+      // 2) Root / index / 404 paths (preserve hash routes like /#/products)
+      if (lower === '/' || lower === '/404.html' || lower === '/index.html' || lower === '/index.php') {
+        l.replace(origin + '/' + hash);
+        return;
+      }
+
+      // 3) Hash route on a missing path (e.g. /missing/#/products)
+      if (hash && hash.indexOf('#/') === 0) {
+        l.replace(origin + '/' + hash);
+        return;
+      }
+
+      // 4) Legacy listing endpoints
+      if (
+        lower === '/product-view' ||
+        lower === '/product-view/index.php' ||
+        lower === '/product-view/index.html' ||
+        lower === '/products.php' ||
+        lower === '/products.html'
+      ) {
+        l.replace(origin + '/?__p=' + encodeURIComponent('/products'));
+        return;
+      }
+
+      // 5) Normalize alternate product prefixes to /product-view/<slug>
+      var normalized = rawPath.replace(/\/index\.(php|html)$/i, '');
+      var normLower = normalized.toLowerCase();
+      var altMatch = normLower.match(/^\/(product|products|item)\/(.+)$/);
+      if (altMatch && altMatch[2]) {
+        normalized = '/product-view/' + normalized.slice(altMatch[1].length + 2);
+      }
+
+      // 6) Standard GitHub Pages SPA fallback for Clean URLs
+      var target = normalized + (l.search || '');
+      l.replace(origin + '/?__p=' + encodeURIComponent(target) + hash);
+    })();
+  </script>
+  <meta http-equiv="refresh" content="0; url=https://ikonixcalibration.com/products" />
+</head>
+<body style="font-family:system-ui,-apple-system,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#fff;color:#18181b;margin:0;padding:24px;text-align:center;">
+  <div>
+    <h1 style="font-size:20px;margin:0 0 8px;color:#ea580c;">IKONIX Calibration Qatar</h1>
+    <p style="font-size:14px;color:#52525b;margin:0 0 16px;">Redirecting you to the requested page...</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <a href="https://ikonixcalibration.com/" style="display:inline-block;padding:10px 20px;border-radius:999px;border:1px solid #ea580c;color:#ea580c;text-decoration:none;font-weight:700;font-size:13px;">Home</a>
+      <a href="https://ikonixcalibration.com/products" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#ea580c;color:#fff;text-decoration:none;font-weight:700;font-size:13px;">View All Products</a>
+    </div>
+  </div>
+</body>
+</html>
