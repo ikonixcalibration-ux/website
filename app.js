@@ -12,12 +12,14 @@
 
   const CATALOG_DATA_VERSION = '2149-33b-56c-qatar-v14';
   const META_STORAGE_KEY     = 'ikonix_qatar_meta_v14';
+  const CAT_SEO_STORAGE_KEY  = 'ikonix_qatar_cat_seo_v1';
   const ADMIN_SESSION_KEY    = 'ikonix_uae_admin_auth';
   const IDB_NAME             = 'ikonix_uae_db_v2';
   const IDB_VERSION          = 1;
   const IDB_CATALOG_STORE    = 'catalog';
   const IDB_MEDIA_STORE      = 'media';
   const IDB_PRODUCTS_KEY     = 'products_qatar_v14';
+  const IDB_CAT_SEO_KEY      = 'categories_seo_v1';
   const DEFAULT_START_ROUTE  = 'home';
   const SITE_BASE_URL        = 'https://ikonixcalibration.com';
   const IS_FILE_PROTOCOL     = window.location.protocol === 'file:';
@@ -71,6 +73,11 @@
     previousRoutePath: '/products',
     route: 'home',
     adminTab: 'products',
+    categorySeo: [],
+    categorySeoDefaults: [],
+    categorySeoMap: new Map(),
+    categorySeoSlugMap: new Map(),
+    selectedSeoCategory: '',
     isAdmin: sessionStorage.getItem(ADMIN_SESSION_KEY) === '1',
     filters: {
       categories: new Set(),
@@ -164,28 +171,174 @@
       .replace(/^-+|-+$/g, '') || 'item';
   }
 
-  function updateSeoMeta({ title, description, canonicalUrl, image } = {}) {
+  function updateSeoMeta({ title, description, canonicalUrl, image, robots, ogTitle, ogDescription } = {}) {
     const defaultTitle = 'IKONIX Calibration Qatar | Calibration & Test Instruments';
     const defaultDesc  = 'IKONIX Calibration Qatar provides reliable calibration, test and measurement instruments from 33 global brands across Al Wakrah, Doha and Qatar. Quotes in QAR.';
     const defaultUrl   = `${SITE_BASE_URL}/`;
+    const isAdminPage  = DEFAULT_START_ROUTE === 'admin' || state.route === 'admin';
     const t = title || defaultTitle;
     const d = description || defaultDesc;
     const u = canonicalUrl || defaultUrl;
+    const r = robots || (isAdminPage ? 'noindex, nofollow' : 'index, follow');
     document.title = t;
     const setMeta = (sel, attr, val) => {
       const el = document.querySelector(sel);
       if (el && val) el.setAttribute(attr, val);
     };
     setMeta('meta[name="description"]', 'content', d);
-    setMeta('meta[property="og:title"]', 'content', t);
-    setMeta('meta[property="og:description"]', 'content', d);
+    setMeta('meta[name="robots"]', 'content', r);
+    setMeta('meta[property="og:title"]', 'content', ogTitle || t);
+    setMeta('meta[property="og:description"]', 'content', ogDescription || d);
     setMeta('meta[property="og:url"]', 'content', u);
-    setMeta('meta[name="twitter:title"]', 'content', t);
-    setMeta('meta[name="twitter:description"]', 'content', d);
+    setMeta('meta[name="twitter:title"]', 'content', ogTitle || t);
+    setMeta('meta[name="twitter:description"]', 'content', ogDescription || d);
     setMeta('link[rel="canonical"]', 'href', u);
     if (image) {
       setMeta('meta[property="og:image"]', 'content', image);
       setMeta('meta[name="twitter:image"]', 'content', image);
+    }
+  }
+
+  function updateBreadcrumbJsonLd(items) {
+    let el = document.getElementById('dynamic-breadcrumb-schema');
+    if (!Array.isArray(items) || !items.length) {
+      el?.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement('script');
+      el.type = 'application/ld+json';
+      el.id = 'dynamic-breadcrumb-schema';
+      document.head.appendChild(el);
+    }
+    el.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: items.map((it, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: it.name,
+        item: it.url
+      }))
+    });
+  }
+
+  function clearBreadcrumbJsonLd() {
+    document.getElementById('dynamic-breadcrumb-schema')?.remove();
+  }
+
+  const CAT_SEO_REQUIRED_FIELDS = [
+    'seoTitle', 'metaDescription', 'urlSlug', 'focusKeyword',
+    'secondaryKeywords', 'canonicalUrl', 'metaRobots', 'ogTitle',
+    'ogDescription', 'ogImage', 'seoDescription', 'breadcrumbLabel'
+  ];
+
+  function rebuildCategorySeoIndex() {
+    state.categorySeoMap = new Map();
+    state.categorySeoSlugMap = new Map();
+    (state.categorySeo || []).forEach((rec) => {
+      if (!rec) return;
+      const key = String(rec.categoryName || '').trim();
+      if (key) state.categorySeoMap.set(key.toLowerCase(), rec);
+      if (rec.urlSlug) state.categorySeoSlugMap.set(String(rec.urlSlug).toLowerCase(), rec);
+    });
+  }
+
+  function getCategorySeoRecord(nameOrSlug) {
+    if (!nameOrSlug) return null;
+    const key = String(nameOrSlug).trim().toLowerCase();
+    return state.categorySeoMap.get(key) || state.categorySeoSlugMap.get(key) || null;
+  }
+
+  function buildFallbackCategorySeo(catName) {
+    const c = state.catalog.categories.find((x) => x.name === catName) || {};
+    const slug = slugify(catName);
+    const label = catName === 'Phase & Motor rotation' ? 'Phase & Motor Rotation' : catName;
+    return {
+      categoryName: catName,
+      seoTitle: `${label} Qatar | Measuring Instruments - IKONIX`.slice(0, 60),
+      metaDescription: `Explore ${label} in Qatar for industrial testing & measurement. Fast QAR quotations from IKONIX Calibration Qatar in Al Wakrah & Doha.`.slice(0, 160),
+      urlSlug: slug,
+      focusKeyword: `${label} Qatar`,
+      secondaryKeywords: `${label} Doha, ${label} Al Wakrah, Measuring Instruments Qatar`,
+      canonicalUrl: `${SITE_BASE_URL}/category/${slug}`,
+      metaRobots: 'index, follow',
+      ogTitle: `${label} Qatar | Measuring Instruments - IKONIX`.slice(0, 60),
+      ogDescription: `Explore ${label} in Qatar for industrial testing & measurement. Fast QAR quotations from IKONIX Calibration Qatar in Al Wakrah & Doha.`.slice(0, 160),
+      ogImage: c.image || 'https://res.cloudinary.com/dkxluyjyz/image/upload/v1789222467/Untitled_design_11_u70gbw.png',
+      seoDescription: `Browse ${label} supplied by IKONIX Calibration Qatar across Al Wakrah, Doha, and Qatar with technical support and prompt QAR quotations.`,
+      breadcrumbLabel: label
+    };
+  }
+
+  function loadCategorySeoSync() {
+    let baseList = [];
+    const embEl = document.getElementById('ikonix-embedded-categories-seo');
+    if (embEl && embEl.textContent) {
+      try {
+        const parsed = safeJsonParse(embEl.textContent);
+        if (parsed && Array.isArray(parsed.categories)) baseList = parsed.categories;
+        else if (Array.isArray(parsed)) baseList = parsed;
+      } catch (e) {
+        console.warn('Embedded categories SEO parse warning:', e);
+      }
+    }
+    state.categorySeoDefaults = cloneSimple(baseList);
+
+    // Apply saved localStorage overrides synchronously if present
+    let working = cloneSimple(baseList);
+    try {
+      const savedRaw = localStorage.getItem(CAT_SEO_STORAGE_KEY);
+      if (savedRaw) {
+        const savedObj = safeJsonParse(savedRaw);
+        const savedList = Array.isArray(savedObj?.categories) ? savedObj.categories : (Array.isArray(savedObj) ? savedObj : []);
+        if (savedList.length) {
+          const map = new Map(working.map((r) => [String(r.categoryName).toLowerCase(), r]));
+          savedList.forEach((r) => {
+            if (r && r.categoryName) map.set(String(r.categoryName).toLowerCase(), r);
+          });
+          working = Array.from(map.values());
+        }
+      }
+    } catch {}
+    state.categorySeo = working;
+    rebuildCategorySeoIndex();
+  }
+
+  async function refreshCategorySeoAsync() {
+    // 1) If online and no local override exists, sync from ./data/categories-seo.json
+    const hasLocalOverride = (() => { try { return !!localStorage.getItem(CAT_SEO_STORAGE_KEY); } catch { return false; } })();
+    if (!IS_FILE_PROTOCOL && !hasLocalOverride) {
+      try {
+        const resp = await fetch('./data/categories-seo.json', { cache: 'default' });
+        if (resp.ok) {
+          const json = safeJsonParse(await resp.text());
+          const list = Array.isArray(json?.categories) ? json.categories : (Array.isArray(json) ? json : []);
+          if (list.length) {
+            state.categorySeoDefaults = cloneSimple(list);
+            state.categorySeo = cloneSimple(list);
+            rebuildCategorySeoIndex();
+          }
+        }
+      } catch {}
+    }
+    // 2) Merge IndexedDB saved overrides (if newer/saved by Admin)
+    try {
+      const idbData = await idbGet(IDB_CATALOG_STORE, IDB_CAT_SEO_KEY);
+      const idbList = Array.isArray(idbData?.categories) ? idbData.categories : [];
+      if (idbList.length) {
+        const map = new Map(state.categorySeo.map((r) => [String(r.categoryName).toLowerCase(), r]));
+        idbList.forEach((r) => {
+          if (r && r.categoryName) map.set(String(r.categoryName).toLowerCase(), r);
+        });
+        state.categorySeo = Array.from(map.values());
+        rebuildCategorySeoIndex();
+      }
+    } catch {}
+    if (state.route === 'products' && state.filters.categories.size === 1) {
+      renderProductsView();
+    } else if (state.route === 'admin' && state.adminTab === 'category-seo') {
+      renderAdminCategorySeoTab();
     }
   }
 
@@ -277,17 +430,72 @@
 
   function updateProductsHeading() {
     const h1 = document.getElementById('products-page-h1');
-    if (!h1) return;
+    const bc = document.getElementById('products-breadcrumb');
+    const banner = document.getElementById('category-seo-banner');
+    const banTitle = document.getElementById('category-seo-title');
+    const banCount = document.getElementById('category-seo-count');
+    const banDesc = document.getElementById('category-seo-description');
+
     if (state.filters.categories.size === 1) {
       const cat = Array.from(state.filters.categories)[0];
-      h1.textContent = `${cat} in Qatar`;
-    } else if (state.filters.brands.size === 1) {
+      const seo = getCategorySeoRecord(cat) || buildFallbackCategorySeo(cat);
+      const label = seo.breadcrumbLabel || cat;
+      const slug = seo.urlSlug || slugify(cat);
+      const canonical = seo.canonicalUrl || `${SITE_BASE_URL}/category/${slug}`;
+      if (h1) h1.textContent = `${label} in Qatar`;
+      if (bc) {
+        bc.innerHTML = `
+          <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
+          <span class="text-zinc-400">&rsaquo;</span>
+          <a href="/products" data-route="products" class="hover:text-brand-600">Products</a>
+          <span class="text-zinc-400">&rsaquo;</span>
+          <span class="text-charcoal-900 font-semibold">${escapeHtml(label)}</span>
+        `;
+      }
+      if (banner) {
+        const cnt = state.index.catCounts.get(cat) || 0;
+        if (banTitle) banTitle.textContent = `${label} — Qatar Supply`;
+        if (banCount) banCount.textContent = `${cnt} Model${cnt === 1 ? '' : 's'}`;
+        if (banDesc) banDesc.textContent = seo.seoDescription || '';
+        banner.classList.toggle('hidden', !seo.seoDescription);
+      }
+      if (state.route === 'products' && !state.activeModalProductId) {
+        updateSeoMeta({
+          title: seo.seoTitle,
+          description: seo.metaDescription,
+          canonicalUrl: canonical,
+          image: seo.ogImage,
+          robots: seo.metaRobots || 'index, follow',
+          ogTitle: seo.ogTitle || seo.seoTitle,
+          ogDescription: seo.ogDescription || seo.metaDescription
+        });
+        updateBreadcrumbJsonLd([
+          { name: 'Home', url: `${SITE_BASE_URL}/` },
+          { name: 'Products', url: `${SITE_BASE_URL}/products` },
+          { name: label, url: canonical }
+        ]);
+      }
+      return;
+    }
+
+    if (banner) banner.classList.add('hidden');
+    if (bc) {
+      bc.innerHTML = `
+        <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
+        <span class="text-zinc-400">&rsaquo;</span>
+        <span class="text-charcoal-900 font-semibold">Products</span>
+      `;
+    }
+    if (state.filters.brands.size === 1) {
       const br = Array.from(state.filters.brands)[0];
-      h1.textContent = `${br} Instruments in Qatar`;
+      if (h1) h1.textContent = `${br} Instruments in Qatar`;
     } else if (state.filters.search.trim()) {
-      h1.textContent = `Search Results for "${state.filters.search.trim()}" in Qatar`;
+      if (h1) h1.textContent = `Search Results for "${state.filters.search.trim()}" in Qatar`;
     } else {
-      h1.textContent = 'Calibration & Test Instruments in Qatar';
+      if (h1) h1.textContent = 'Calibration & Test Instruments in Qatar';
+    }
+    if (state.route === 'products' && !state.activeModalProductId) {
+      clearBreadcrumbJsonLd();
     }
   }
 
@@ -971,17 +1179,33 @@
       return;
     }
     if (parsed.type === 'category') {
-      const catName = state.index.catSlugMap.get(parsed.slug) ||
+      const seoRec = getCategorySeoRecord(parsed.slug);
+      const catName = seoRec?.categoryName ||
+        state.index.catSlugMap.get(parsed.slug) ||
         (state.catalog.categories.find((c) => slugify(c.name) === parsed.slug)?.name);
       clearAllFilters();
       if (catName) state.filters.categories.add(catName);
       navigate('products', { preserveFilters: true, skipSeo: true });
-      updateSeoMeta({
-        title: `${catName || 'Products'} in Qatar | Calibration Instruments - IKONIX Calibration`,
-        description: `Explore ${catName || 'calibration & test instruments'} in Doha, Al Wakrah and across Qatar. Genuine quality with fast QAR quotations from IKONIX Calibration Qatar.`,
-        canonicalUrl: `${SITE_BASE_URL}/category/${parsed.slug}`
-      });
-      setBrowserUrl(`/category/${parsed.slug}`, true);
+      const activeSeo = (catName && (getCategorySeoRecord(catName) || buildFallbackCategorySeo(catName))) || seoRec;
+      if (activeSeo) {
+        updateSeoMeta({
+          title: activeSeo.seoTitle,
+          description: activeSeo.metaDescription,
+          canonicalUrl: activeSeo.canonicalUrl || `${SITE_BASE_URL}/category/${parsed.slug}`,
+          image: activeSeo.ogImage,
+          robots: activeSeo.metaRobots || 'index, follow',
+          ogTitle: activeSeo.ogTitle || activeSeo.seoTitle,
+          ogDescription: activeSeo.ogDescription || activeSeo.metaDescription
+        });
+        updateBreadcrumbJsonLd([
+          { name: 'Home', url: `${SITE_BASE_URL}/` },
+          { name: 'Products', url: `${SITE_BASE_URL}/products` },
+          { name: activeSeo.breadcrumbLabel || catName || 'Category', url: activeSeo.canonicalUrl || `${SITE_BASE_URL}/category/${parsed.slug}` }
+        ]);
+        setBrowserUrl(`/category/${activeSeo.urlSlug || parsed.slug}`, true);
+      } else {
+        setBrowserUrl(`/category/${parsed.slug}`, true);
+      }
       return;
     }
     if (parsed.type === 'brand') {
@@ -1067,8 +1291,10 @@
       };
       updateSeoMeta({
         title: seoTitles[target],
-        canonicalUrl: target === 'home' ? `${SITE_BASE_URL}/` : `${SITE_BASE_URL}/${target}`
+        canonicalUrl: target === 'home' ? `${SITE_BASE_URL}/` : `${SITE_BASE_URL}/${target}`,
+        robots: target === 'admin' ? 'noindex, nofollow' : 'index, follow'
       });
+      if (target !== 'products') clearBreadcrumbJsonLd();
     }
 
     refreshActiveViews();
@@ -1835,14 +2061,23 @@
       if (!curPath.includes('/product-view/')) state.previousRoutePath = curPath.replace(/^#\/?/, '/') || '/products';
       setBrowserUrl(prodPath, false);
     }
+    const catSeo = getCategorySeoRecord(p.category) || buildFallbackCategorySeo(p.category || 'Products');
+    const prodCatLabel = catSeo.breadcrumbLabel || p.category || 'Products';
+    const prodCatUrl = catSeo.canonicalUrl || `${SITE_BASE_URL}/category/${slugify(p.category || 'products')}`;
     const seoDesc = buildProductSeoDescription(p);
     updateSeoMeta({
       title: `${p.name} | ${p.brand} | Buy in Qatar - IKONIX Calibration`,
       description: seoDesc,
       canonicalUrl: prodUrl,
+      robots: 'index, follow',
       image: p.image && /^https?:\/\//i.test(p.image) ? p.image : undefined
     });
     updateProductJsonLd(p, prodUrl);
+    updateBreadcrumbJsonLd([
+      { name: 'Home', url: `${SITE_BASE_URL}/` },
+      { name: prodCatLabel, url: prodCatUrl },
+      { name: p.name, url: prodUrl }
+    ]);
 
     const modal = document.getElementById('product-modal');
     const panel = document.getElementById('product-modal-panel');
@@ -1856,6 +2091,13 @@
     const waText = `Hello ${getSiteSettings().businessName},\nI would like to enquire about:\n\n• Product: ${p.name}\n• Brand: ${p.brand}\n• Model: ${p.model}${priceLine}\n• Link: ${prodUrl}\n\nPlease share availability, final quotation (${CURRENCY_CODE}), and calibration options.`;
 
     body.innerHTML = `
+      <nav aria-label="Breadcrumb" class="mb-4 text-[11px] sm:text-xs text-zinc-500 flex items-center gap-1.5 flex-wrap">
+        <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
+        <span class="text-zinc-400">&rsaquo;</span>
+        <button type="button" data-open-cat="${escapeHtml(p.category)}" class="hover:text-brand-600 cursor-pointer">${escapeHtml(prodCatLabel)}</button>
+        <span class="text-zinc-400">&rsaquo;</span>
+        <span class="text-charcoal-900 font-semibold truncate max-w-[260px] sm:max-w-md">${escapeHtml(p.name)}</span>
+      </nav>
       <div class="grid md:grid-cols-12 gap-8 items-start">
         <div class="md:col-span-5">
           <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 flex items-center justify-center min-h-[260px]">
@@ -2069,7 +2311,179 @@
     if (state.adminTab === 'products') renderAdminProductsTable();
     else if (state.adminTab === 'brands') renderAdminBrandsTable();
     else if (state.adminTab === 'categories') renderAdminCategoriesTable();
+    else if (state.adminTab === 'category-seo') renderAdminCategorySeoTab();
     else if (state.adminTab === 'settings') populateSettingsForm();
+  }
+
+  /* ---------------- Admin Category SEO Manager (All 56 Categories + Live Preview) ---------------- */
+  function countCompletedSeoFields(rec) {
+    if (!rec) return 0;
+    return CAT_SEO_REQUIRED_FIELDS.reduce((acc, k) => acc + (String(rec[k] ?? '').trim() ? 1 : 0), 0);
+  }
+
+  function getCategorySeoFormObject(categoryName) {
+    return {
+      categoryName,
+      seoTitle: (document.getElementById('seo-field-title')?.value || '').trim(),
+      metaDescription: (document.getElementById('seo-field-meta-desc')?.value || '').trim(),
+      urlSlug: slugify((document.getElementById('seo-field-slug')?.value || '').trim() || categoryName),
+      focusKeyword: (document.getElementById('seo-field-focus-kw')?.value || '').trim(),
+      secondaryKeywords: (document.getElementById('seo-field-sec-kw')?.value || '').trim(),
+      canonicalUrl: (document.getElementById('seo-field-canonical')?.value || '').trim(),
+      metaRobots: (document.getElementById('seo-field-robots')?.value || 'index, follow').trim(),
+      ogTitle: (document.getElementById('seo-field-og-title')?.value || '').trim(),
+      ogDescription: (document.getElementById('seo-field-og-desc')?.value || '').trim(),
+      ogImage: (document.getElementById('seo-field-og-image')?.value || '').trim(),
+      seoDescription: (document.getElementById('seo-field-intro')?.value || '').trim(),
+      breadcrumbLabel: (document.getElementById('seo-field-breadcrumb')?.value || '').trim()
+    };
+  }
+
+  function updateCategorySeoLivePreview() {
+    const titleVal = (document.getElementById('seo-field-title')?.value || '').trim();
+    const descVal = (document.getElementById('seo-field-meta-desc')?.value || '').trim();
+    const slugVal = slugify((document.getElementById('seo-field-slug')?.value || '').trim() || state.selectedSeoCategory || 'category');
+    const canonicalVal = (document.getElementById('seo-field-canonical')?.value || '').trim() || `${SITE_BASE_URL}/category/${slugVal}`;
+    const ogImgVal = (document.getElementById('seo-field-og-image')?.value || '').trim();
+
+    const pTitle = document.getElementById('seo-preview-title');
+    const pUrl = document.getElementById('seo-preview-url');
+    const pDesc = document.getElementById('seo-preview-desc');
+    if (pTitle) pTitle.textContent = titleVal || 'Category Title | IKONIX Calibration Qatar';
+    if (pUrl) pUrl.textContent = canonicalVal;
+    if (pDesc) pDesc.textContent = descVal || 'Meta description preview will appear here as you type.';
+
+    const tCounter = document.getElementById('seo-count-title');
+    if (tCounter) {
+      const len = titleVal.length;
+      tCounter.textContent = `${len} / 60 chars`;
+      tCounter.className = 'text-[11px] font-bold ' + (len >= 50 && len <= 60 ? 'text-emerald-700' : (len > 60 ? 'text-red-600' : 'text-amber-600'));
+    }
+    const dCounter = document.getElementById('seo-count-desc');
+    if (dCounter) {
+      const len = descVal.length;
+      dCounter.textContent = `${len} / 160 chars`;
+      dCounter.className = 'text-[11px] font-bold ' + (len >= 140 && len <= 160 ? 'text-emerald-700' : (len > 160 ? 'text-red-600' : 'text-amber-600'));
+    }
+
+    const thumb = document.getElementById('seo-og-img-thumb');
+    if (thumb && ogImgVal) thumb.src = ogImgVal;
+
+    const draft = getCategorySeoFormObject(state.selectedSeoCategory || '');
+    const done = countCompletedSeoFields(draft);
+    const bar = document.getElementById('seo-completion-bar');
+    const badge = document.getElementById('seo-completion-badge');
+    if (bar) {
+      bar.style.width = `${Math.round((done / CAT_SEO_REQUIRED_FIELDS.length) * 100)}%`;
+      bar.className = 'h-full transition-all duration-200 ' + (done === 12 ? 'bg-emerald-500' : 'bg-amber-500');
+    }
+    if (badge) {
+      badge.textContent = `${done} / 12`;
+      badge.className = 'text-xs font-extrabold whitespace-nowrap ' + (done === 12 ? 'text-emerald-700' : 'text-amber-700');
+    }
+  }
+
+  function populateCategorySeoForm(catName) {
+    if (!catName) return;
+    state.selectedSeoCategory = catName;
+    const rec = getCategorySeoRecord(catName) || buildFallbackCategorySeo(catName);
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setVal('seo-field-title', rec.seoTitle);
+    setVal('seo-field-meta-desc', rec.metaDescription);
+    setVal('seo-field-slug', rec.urlSlug);
+    setVal('seo-field-focus-kw', rec.focusKeyword);
+    setVal('seo-field-sec-kw', rec.secondaryKeywords);
+    setVal('seo-field-canonical', rec.canonicalUrl);
+    setVal('seo-field-robots', rec.metaRobots || 'index, follow');
+    setVal('seo-field-og-title', rec.ogTitle);
+    setVal('seo-field-og-desc', rec.ogDescription);
+    setVal('seo-field-og-image', rec.ogImage);
+    setVal('seo-field-intro', rec.seoDescription);
+    setVal('seo-field-breadcrumb', rec.breadcrumbLabel || catName);
+    updateCategorySeoLivePreview();
+  }
+
+  function renderAdminCategorySeoTab() {
+    const sel = document.getElementById('seo-cat-select');
+    const overall = document.getElementById('seo-overall-status');
+    if (!sel) return;
+
+    const allCatNames = state.catalog.categories.map((c) => c.name);
+    if (!allCatNames.length) return;
+    const prev = state.selectedSeoCategory && allCatNames.includes(state.selectedSeoCategory) ? state.selectedSeoCategory : allCatNames[0];
+    sel.innerHTML = allCatNames.map((n) => {
+      const r = getCategorySeoRecord(n) || buildFallbackCategorySeo(n);
+      const done = countCompletedSeoFields(r);
+      return `<option value="${escapeHtml(n)}">${escapeHtml(n)} (${done}/12)</option>`;
+    }).join('');
+    sel.value = prev;
+
+    const completeCats = allCatNames.filter((n) => countCompletedSeoFields(getCategorySeoRecord(n) || buildFallbackCategorySeo(n)) === 12).length;
+    if (overall) {
+      overall.textContent = `${completeCats} / ${allCatNames.length} Ready`;
+      overall.className = 'text-xs font-bold px-3 py-1.5 rounded-full border ' + (completeCats === allCatNames.length ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200');
+    }
+    populateCategorySeoForm(prev);
+  }
+
+  async function saveCategorySeoSettings() {
+    const catName = state.selectedSeoCategory || document.getElementById('seo-cat-select')?.value;
+    if (!catName) return;
+    const updated = getCategorySeoFormObject(catName);
+    const idx = state.categorySeo.findIndex((r) => String(r.categoryName).toLowerCase() === catName.toLowerCase());
+    if (idx >= 0) state.categorySeo[idx] = updated;
+    else state.categorySeo.push(updated);
+    rebuildCategorySeoIndex();
+
+    const payload = {
+      version: '1.0.0',
+      updatedAt: new Date().toISOString().slice(0, 10),
+      siteUrl: SITE_BASE_URL,
+      categories: state.categorySeo
+    };
+    try { localStorage.setItem(CAT_SEO_STORAGE_KEY, JSON.stringify(payload)); } catch {}
+    try { await idbPut(IDB_CATALOG_STORE, IDB_CAT_SEO_KEY, payload); } catch {}
+    renderAdminCategorySeoTab();
+    showToast(`SEO saved for "${catName}"!`);
+  }
+
+  async function resetSelectedCategorySeo() {
+    const catName = state.selectedSeoCategory || document.getElementById('seo-cat-select')?.value;
+    if (!catName) return;
+    const def = state.categorySeoDefaults.find((r) => String(r.categoryName).toLowerCase() === catName.toLowerCase()) || buildFallbackCategorySeo(catName);
+    const idx = state.categorySeo.findIndex((r) => String(r.categoryName).toLowerCase() === catName.toLowerCase());
+    if (idx >= 0) state.categorySeo[idx] = cloneSimple(def);
+    else state.categorySeo.push(cloneSimple(def));
+    rebuildCategorySeoIndex();
+    const payload = {
+      version: '1.0.0',
+      updatedAt: new Date().toISOString().slice(0, 10),
+      siteUrl: SITE_BASE_URL,
+      categories: state.categorySeo
+    };
+    try { localStorage.setItem(CAT_SEO_STORAGE_KEY, JSON.stringify(payload)); } catch {}
+    try { await idbPut(IDB_CATALOG_STORE, IDB_CAT_SEO_KEY, payload); } catch {}
+    renderAdminCategorySeoTab();
+    showToast(`Reset SEO for "${catName}"`);
+  }
+
+  function exportCategoriesSeoJson() {
+    // Ensure all 56 categories are included in export
+    const exportList = state.catalog.categories.map((c) => getCategorySeoRecord(c.name) || buildFallbackCategorySeo(c.name));
+    const payload = {
+      version: '1.0.0',
+      updatedAt: new Date().toISOString().slice(0, 10),
+      siteUrl: SITE_BASE_URL,
+      categories: exportList
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'categories-seo.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 100);
+    showToast(`Exported categories-seo.json (${exportList.length} categories)`);
   }
 
   function populateAdminSelects() {
@@ -2490,9 +2904,15 @@
       const homeCat = e.target.closest('[data-home-cat],[data-open-cat],[data-footer-cat]');
       if (homeCat) {
         e.preventDefault();
+        const cName = homeCat.getAttribute('data-home-cat') || homeCat.getAttribute('data-open-cat') || homeCat.getAttribute('data-footer-cat');
+        const seo = getCategorySeoRecord(cName);
+        const slug = seo?.urlSlug || slugify(cName);
+        const pm = document.getElementById('product-modal');
+        if (pm && !pm.classList.contains('hidden')) closeModal('product-modal');
         clearAllFilters();
-        state.filters.categories.add(homeCat.getAttribute('data-home-cat') || homeCat.getAttribute('data-open-cat') || homeCat.getAttribute('data-footer-cat'));
-        navigate('products', { preserveFilters: true });
+        state.filters.categories.add(cName);
+        navigate('products', { preserveFilters: true, skipSeo: true, skipHistory: true });
+        setBrowserUrl(`/category/${slug}`, false);
         return;
       }
       const homeBrand = e.target.closest('[data-home-brand],[data-open-brand],[data-strip-brand]');
@@ -3090,12 +3510,23 @@
     };
     window.addEventListener('hashchange', handleRouteFromBrowser);
     window.addEventListener('popstate', handleRouteFromBrowser);
+
+    // Admin Category SEO Editor events
+    document.getElementById('seo-cat-select')?.addEventListener('change', (e) => populateCategorySeoForm(e.target.value));
+    ['seo-field-title','seo-field-meta-desc','seo-field-slug','seo-field-focus-kw','seo-field-sec-kw','seo-field-canonical','seo-field-robots','seo-field-og-title','seo-field-og-desc','seo-field-og-image','seo-field-intro','seo-field-breadcrumb'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', updateCategorySeoLivePreview);
+      document.getElementById(id)?.addEventListener('change', updateCategorySeoLivePreview);
+    });
+    document.getElementById('seo-save-btn')?.addEventListener('click', saveCategorySeoSettings);
+    document.getElementById('seo-reset-btn')?.addEventListener('click', resetSelectedCategorySeo);
+    document.getElementById('seo-export-btn')?.addEventListener('click', exportCategoriesSeoJson);
   }
 
   /* ---------------- Boot ---------------- */
   function init() {
     try { ['ikonix_uae_meta_v9','ikonix_uae_meta_v10','ikonix_uae_catalog_v8','ikonix_uae_catalog_v9','ikonix_uae_catalog_v10','ikonix_uae_meta_v11','ikonix_uae_meta_v12','ikonix_uae_meta_v13'].forEach((k) => localStorage.removeItem(k)); } catch {}
     loadMeta();
+    loadCategorySeoSync();
     // INSTANT 0ms boot: load embedded 2,149 products synchronously BEFORE first render!
     const loadedSync = loadEmbeddedCatalogSync();
     applySiteSettings();
@@ -3114,6 +3545,7 @@
       navigate('products', { preserveFilters: true, scroll: false, replace: true });
     }
     refreshIcons();
+    refreshCategorySeoAsync();
     if (!loadedSync) {
       // Only fetch externally if no embedded catalog is present (e.g. dev mode)
       loadProductsCatalog(false);
