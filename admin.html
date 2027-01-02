@@ -109,9 +109,15 @@
   --border: #e4e4e7;
 }
 
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 html {
   scroll-behavior: smooth;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  width: 100%;
 }
 
 body {
@@ -119,6 +125,23 @@ body {
   color: var(--charcoal);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  width: 100%;
+  margin: 0;
+}
+
+/* Consistent Centered Page Container — exact equal left/right alignment across all sections */
+.site-container {
+  width: 100%;
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-inline: 16px;
+  box-sizing: border-box;
+}
+@media (min-width: 640px) {
+  .site-container {
+    padding-inline: 24px;
+  }
 }
 
 .font-heading {
@@ -169,11 +192,12 @@ body {
   border-radius: 999px;
 }
 
-/* Promo Carousel — True Horizontal Auto-Swipe Track */
+/* Promo Carousel — True Horizontal Auto-Swipe Track (no clipping, full image height) */
 .promo-track-flex {
   display: flex;
+  align-items: center;
   width: 100%;
-  height: 100%;
+  height: auto;
   will-change: transform;
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   touch-action: pan-y;
@@ -185,12 +209,19 @@ body {
 .promo-slide-item {
   flex: 0 0 100%;
   width: 100%;
-  height: 100%;
-  display: block;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
   user-select: none;
   -webkit-user-drag: none;
 }
 .promo-slide-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
@@ -484,6 +515,90 @@ body {
 .filter-scroll::-webkit-scrollbar { width: 5px; }
 .filter-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 999px; }
 
+/* IKONIX Copilot / AI Product Advisor */
+.copilot-home-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.38rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #3f3f46;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.copilot-home-chip:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.copilot-drawer {
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.copilot-drawer.open {
+  transform: translateX(0);
+}
+#copilot-messages {
+  scrollbar-width: thin;
+}
+#copilot-messages::-webkit-scrollbar { width: 5px; }
+#copilot-messages::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 999px; }
+.copilot-msg-bot {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  color: #18181b;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.copilot-msg-user {
+  background: var(--brand);
+  color: #ffffff;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  font-weight: 500;
+  max-width: 86%;
+  margin-left: auto;
+}
+.copilot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: #ffffff;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.copilot-chip:hover, .copilot-chip.selected {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+.copilot-product-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.9rem;
+  padding: 0.65rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.copilot-product-card:hover {
+  border-color: var(--brand);
+  box-shadow: 0 6px 16px -8px rgba(234, 88, 12, 0.25);
+}
+
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .whatsapp-pulse::after, .ikonix-spinner { animation: none; }
@@ -497,7 +612,7 @@ body {
   <!-- ==================== HEADER (EXACT REFERENCE UI) ==================== -->
   <header class="sticky top-0 z-40 bg-white border-b-2 border-brand-600 shadow-xs">
     <!-- Top Row: Logo | Centered Orange Pill Search | Admin Login -->
-    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="site-container">
       <div class="h-[70px] sm:h-[74px] flex items-center justify-between gap-4 lg:gap-8">
         <!-- Logo -->
         <a href="/" data-route="home" class="flex items-center gap-2 shrink-0 group">
@@ -550,7 +665,7 @@ body {
 
     <!-- Navigation Row (directly below search bar, with orange bottom border on header) -->
     <nav class="hidden lg:block border-t border-zinc-100 bg-white">
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-4">
+      <div class="site-container h-11 flex items-center justify-between gap-4">
         <a href="mailto:info@ikonixcalibration.com" data-site-mailto class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-brand-600 transition shrink-0">
           <i data-lucide="mail" class="w-3.5 h-3.5 text-brand-600"></i>
           <span data-site-text="email">info@ikonixcalibration.com</span>
@@ -596,7 +711,7 @@ body {
     <section id="view-home" class="spa-view active">
       <!-- 1. Hero Section: Clean Two-Column Split -->
       <div class="bg-white border-b border-zinc-100">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-8 lg:py-10">
+        <div class="site-container py-7 sm:py-8 lg:py-10">
           <div class="grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
             <!-- Left: Bold Headlines + Orange Tagline -->
             <div class="lg:col-span-6">
@@ -641,7 +756,7 @@ body {
       </div>
 
       <!-- 2. Trust Bar: 4 Clean Light-Gray Cards -->
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+      <div class="site-container py-5 sm:py-6">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
           <div class="bg-zinc-100 rounded-2xl p-4 flex items-center gap-3.5 border border-zinc-200/70">
             <div class="w-11 h-11 rounded-xl bg-white border border-zinc-200 text-brand-600 flex items-center justify-center shrink-0">
@@ -683,9 +798,9 @@ body {
       </div>
 
       <!-- 2b. Official Brand Promotional Banner Carousel (8 Banners) -->
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pb-6">
-        <div id="home-promo-carousel" class="relative rounded-3xl overflow-hidden border border-zinc-200 shadow-lg bg-white group" aria-label="Featured Brand Promotions">
-          <div class="relative w-full aspect-[19/6] min-h-[170px] sm:min-h-[230px] lg:min-h-[280px] lg:max-h-[400px] overflow-hidden bg-zinc-50">
+      <div class="site-container pb-6">
+        <div id="home-promo-carousel" class="relative w-full rounded-3xl overflow-hidden border border-zinc-200 shadow-lg bg-white group" aria-label="Featured Brand Promotions">
+          <div class="relative w-full overflow-hidden bg-white">
             <div id="promo-slides-track" class="promo-track-flex"></div>
           </div>
           <span id="promo-counter" class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-xs text-white text-[11px] font-bold tracking-wide z-10 pointer-events-none">1 / 8</span>
@@ -702,8 +817,58 @@ body {
         </div>
       </div>
 
+      <!-- 2c. IKONIX Copilot / AI Product Advisor Bar -->
+      <div class="site-container pb-4">
+        <div id="home-copilot-bar" class="rounded-3xl border-2 border-brand-200 bg-gradient-to-br from-brand-50/80 via-white to-orange-50/40 p-5 sm:p-7 shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-600 text-white text-[10px] font-extrabold uppercase tracking-wider mb-2">
+                <i data-lucide="sparkles" class="w-3 h-3"></i>
+                <span>IKONIX Copilot &bull; AI Product Advisor</span>
+              </div>
+              <h2 class="font-heading text-xl sm:text-2xl font-extrabold text-charcoal-900 leading-tight">
+                Tell us the job. We find the right instrument.
+              </h2>
+              <p class="text-xs sm:text-sm text-zinc-600 mt-1">
+                Describe what you need to measure and get instant matches from 2,149+ real instruments across 33 brands in Qatar.
+              </p>
+            </div>
+            <div class="hidden sm:flex items-center gap-2 text-[11px] font-bold text-zinc-500 shrink-0">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-zinc-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Al Wakrah, Qatar</span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-zinc-200">QAR Quotes</span>
+            </div>
+          </div>
+
+          <form id="home-copilot-form" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="flex-1 flex items-center gap-2.5 rounded-full border-2 border-brand-600 bg-white px-4 h-12 shadow-xs focus-within:ring-4 focus-within:ring-brand-100 transition">
+              <i data-lucide="message-square-text" class="w-4 h-4 text-brand-600 shrink-0"></i>
+              <input
+                id="home-copilot-input"
+                type="text"
+                autocomplete="off"
+                placeholder="e.g., Cooking oil tester for restaurant kitchen, cold room logger, panel thermal camera..."
+                class="w-full min-w-0 text-sm text-charcoal-900 placeholder-zinc-400 bg-transparent focus:outline-none"
+              />
+            </div>
+            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-6 h-12 shadow-md shadow-brand-600/20 transition cursor-pointer shrink-0 whitespace-nowrap">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Find Instrument</span>
+            </button>
+          </form>
+
+          <div class="mt-3.5 flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold text-zinc-500 mr-1">Popular:</span>
+            <button type="button" data-copilot-chip="Cooking oil tester for kitchen" class="copilot-home-chip">Cooking oil tester for kitchen</button>
+            <button type="button" data-copilot-chip="Data logger for cold room" class="copilot-home-chip">Data logger for cold room</button>
+            <button type="button" data-copilot-chip="Thermal camera for electrical inspection" class="copilot-home-chip">Thermal camera for electrical inspection</button>
+            <button type="button" data-copilot-chip="Digital multimeter" class="copilot-home-chip">Digital multimeter</button>
+            <button type="button" data-copilot-chip="Pressure calibrator" class="copilot-home-chip">Pressure calibrator</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 3. Featured Categories: 4 Orange-Bordered Cards Side by Side -->
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="site-container py-12">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Featured Categories</span>
@@ -720,7 +885,7 @@ body {
 
       <!-- 4. Video Section: "See Our Products In Action" -->
       <div class="bg-zinc-50 border-y border-zinc-200 py-14">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div class="site-container text-center">
           <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Product Showcase</span>
           <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-charcoal-900 mt-1">See Our Products In Action</h2>
           <p class="text-sm text-zinc-500 mt-2 max-w-xl mx-auto">Watch calibration demonstrations, field inspection tips, and hands-on reviews from our industrial measurement catalog.</p>
@@ -739,7 +904,7 @@ body {
       </div>
 
       <!-- 5. Services Section: Heading + Image Right + 4 Solid Orange 2x2 Cards -->
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="site-container py-16">
         <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div class="lg:col-span-7 space-y-6">
             <div>
@@ -800,7 +965,7 @@ body {
 
       <!-- 6. Leading Brands Grid (6 per row, actual logo images!) -->
       <div class="bg-zinc-50 border-t border-zinc-200 py-14">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="site-container">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Trusted Manufacturers</span>
@@ -819,7 +984,7 @@ body {
     <section id="view-products" class="spa-view">
       <!-- Top Official IKONIX Horizontal Banner Image -->
       <div class="bg-white border-b border-zinc-200">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+        <div class="site-container pt-4 pb-2">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 mb-3">
             <div id="products-breadcrumb" class="flex items-center gap-1.5 flex-wrap">
               <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
@@ -836,7 +1001,7 @@ body {
       </div>
 
       <!-- Two-Column Layout -->
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="site-container py-8">
         <div id="mobile-filter-backdrop" class="hidden fixed inset-0 bg-black/40 z-50 lg:hidden"></div>
         <div class="flex flex-col lg:flex-row gap-6 items-start">
           <!-- Left Collapsible Sidebar (Exact Reference Filter Products Layout) -->
@@ -983,7 +1148,7 @@ body {
     <!-- ~~~~~~~~~~~~~~~~ VIEW 3: CATEGORIES PAGE (BRAND STRIP + PILL TABS + 5-COL GRID) ~~~~~~~~~~~~~~~~ -->
     <section id="view-categories" class="spa-view">
       <div class="bg-zinc-50 border-b border-zinc-200">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="site-container py-8">
           <div class="text-xs text-zinc-500 flex items-center gap-1.5 mb-2">
             <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
@@ -997,7 +1162,7 @@ body {
         </div>
       </div>
 
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="site-container py-8">
         <!-- Pill-Shaped Category Filter Tabs -->
         <div id="category-pill-tabs" class="flex items-center gap-2 overflow-x-auto pb-2 mb-6">
           <button type="button" data-cat-group="all" class="cat-pill-btn active">All Categories</button>
@@ -1016,7 +1181,7 @@ body {
     <!-- ~~~~~~~~~~~~~~~~ VIEW 4: BRANDS PAGE (SEARCH + 5-COL LOGO GRID) ~~~~~~~~~~~~~~~~ -->
     <section id="view-brands" class="spa-view">
       <div class="bg-zinc-50 border-b border-zinc-200">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="site-container py-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div class="text-xs text-zinc-500 flex items-center gap-1.5 mb-2">
               <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
@@ -1033,7 +1198,7 @@ body {
         </div>
       </div>
 
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="site-container py-10">
         <!-- 5-Column Logo Card Grid -->
         <div id="brands-page-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
         <div id="brands-empty" class="hidden text-center py-12 text-sm text-zinc-500">No brands match your search.</div>
@@ -1043,7 +1208,7 @@ body {
     <!-- ~~~~~~~~~~~~~~~~ VIEW 5: BLOG PAGE ~~~~~~~~~~~~~~~~ -->
     <section id="view-blog" class="spa-view">
       <div class="bg-zinc-50 border-b border-zinc-200">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="site-container py-10">
           <div class="text-xs text-zinc-500 flex items-center gap-1.5 mb-2">
             <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
@@ -1053,7 +1218,7 @@ body {
           <p class="text-sm text-zinc-500 mt-1.5 max-w-2xl">Practical calibration tips, selection guides, and best practices for engineers across Qatar.</p>
         </div>
       </div>
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="site-container py-12">
         <div class="grid md:grid-cols-3 gap-6">
           <article class="bg-white border border-zinc-200 rounded-2xl overflow-hidden hover:border-brand-600 hover:shadow-md transition flex flex-col">
             <div class="h-48 bg-zinc-50 border-b border-zinc-100 p-6 flex items-center justify-center">
@@ -1095,7 +1260,7 @@ body {
     <!-- ~~~~~~~~~~~~~~~~ VIEW 6: ABOUT US PAGE ~~~~~~~~~~~~~~~~ -->
     <section id="view-about" class="spa-view">
       <div class="bg-zinc-50 border-b border-zinc-200">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="site-container py-10">
           <div class="text-xs text-zinc-500 flex items-center gap-1.5 mb-2">
             <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
@@ -1105,7 +1270,7 @@ body {
           <p class="text-sm text-zinc-500 mt-1.5 max-w-2xl">Precision You Can Measure. Confidence You Can Trust.</p>
         </div>
       </div>
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
+      <div class="site-container py-14 space-y-14">
         <div class="grid lg:grid-cols-2 gap-10 items-center">
           <div>
             <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Who We Are</span>
@@ -1173,7 +1338,7 @@ body {
     <!-- ~~~~~~~~~~~~~~~~ VIEW 7: CONTACT US PAGE ~~~~~~~~~~~~~~~~ -->
     <section id="view-contact" class="spa-view">
       <div class="bg-zinc-50 border-b border-zinc-200">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="site-container py-10">
           <div class="text-xs text-zinc-500 flex items-center gap-1.5 mb-2">
             <a href="/" data-route="home" class="hover:text-brand-600">Home</a>
             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
@@ -1184,7 +1349,7 @@ body {
         </div>
       </div>
 
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+      <div class="site-container py-12 space-y-10">
         <div class="grid lg:grid-cols-12 gap-8">
           <div class="lg:col-span-5 space-y-4">
             <div class="p-5 rounded-2xl border border-zinc-200 bg-white flex items-start gap-4">
@@ -1252,7 +1417,7 @@ body {
     <!-- ~~~~~~~~~~~~~~~~ VIEW 8: ADMIN PANEL (4-TAB LOCAL CMS) ~~~~~~~~~~~~~~~~ -->
     <section id="view-admin" class="spa-view">
       <div class="bg-charcoal-900 text-white border-b border-zinc-800">
-        <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="site-container py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-400 mb-1"><i data-lucide="shield" class="w-3.5 h-3.5"></i> Local Admin CMS</div>
             <h1 class="font-heading text-2xl sm:text-3xl font-extrabold">Manage Website</h1>
@@ -1267,7 +1432,7 @@ body {
         </div>
       </div>
 
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div class="site-container py-8 space-y-6">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="p-5 rounded-2xl border border-zinc-200 bg-white"><div class="text-xs font-semibold text-zinc-500 uppercase">Products</div><div id="admin-stat-products" class="font-heading text-3xl font-extrabold mt-1">0</div></div>
           <div class="p-5 rounded-2xl border border-zinc-200 bg-white"><div class="text-xs font-semibold text-zinc-500 uppercase">Categories</div><div id="admin-stat-categories" class="font-heading text-3xl font-extrabold text-brand-600 mt-1">0</div></div>
@@ -1600,7 +1765,7 @@ body {
 
   <!-- ==================== 4-COLUMN LIGHT-GRAY FOOTER (#f3f4f6) ==================== -->
   <footer class="bg-[#f3f4f6] border-t border-zinc-200 mt-auto">
-    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <div class="site-container py-14">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
         <div>
           <img src="data:image/png;base64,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" alt="IKONIX Calibration Qatar" class="h-10 w-auto object-contain mb-4" />
@@ -1760,6 +1925,69 @@ body {
       </div>
     </div>
   </div>
+
+  <!-- ==================== IKONIX COPILOT / AI PRODUCT ADVISOR DRAWER ==================== -->
+  <div id="copilot-backdrop" class="hidden fixed inset-0 bg-black/45 backdrop-blur-[2px] z-[74] transition-opacity" aria-hidden="true"></div>
+  <aside id="copilot-drawer" class="copilot-drawer fixed top-0 right-0 h-full w-full sm:w-[440px] max-w-full bg-white shadow-2xl z-[75] flex flex-col border-l border-zinc-200" role="dialog" aria-modal="true" aria-label="IKONIX Product Advisor">
+    <!-- Drawer Header -->
+    <div class="bg-charcoal-900 text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0 border-b-2 border-brand-600">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-md">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-heading text-sm font-extrabold truncate">IKONIX Product Advisor</div>
+          <div class="text-[11px] text-zinc-300 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span class="truncate">Al Wakrah, Qatar &bull; Instant Catalog Match</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="copilot-reset-btn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center transition cursor-pointer" title="New conversation" aria-label="Reset conversation">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+        <button id="copilot-close-btn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-brand-600 text-white flex items-center justify-center transition cursor-pointer" title="Close advisor" aria-label="Close advisor">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Chat Messages -->
+    <div id="copilot-messages" class="flex-1 overflow-y-auto px-4 py-4 space-y-3.5 bg-zinc-50"></div>
+
+    <!-- Quick Action Strip -->
+    <div class="px-4 py-2.5 bg-white border-t border-zinc-200 flex flex-wrap items-center gap-2 shrink-0">
+      <a href="https://wa.me/97430405104?text=Hello%20IKONIX%20Calibration%20Qatar%2C%20I%20need%20help%20choosing%20an%20instrument." data-copilot-wa-direct target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-bold transition">
+        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+        <span>WhatsApp Us (+974 3040 5104)</span>
+      </a>
+      <button id="copilot-calibration-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-brand-200 text-[11px] font-bold transition cursor-pointer">
+        <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+        <span>Request Calibration</span>
+      </button>
+    </div>
+
+    <!-- Chat Input Footer -->
+    <form id="copilot-chat-form" class="px-4 py-3 bg-white border-t border-zinc-100 flex items-center gap-2 shrink-0">
+      <input
+        id="copilot-chat-input"
+        type="text"
+        autocomplete="off"
+        placeholder="Describe what you need to measure..."
+        class="flex-1 min-w-0 px-4 h-11 rounded-full border border-zinc-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 text-sm text-charcoal-900 placeholder-zinc-400 focus:outline-none"
+      />
+      <button type="submit" class="w-11 h-11 rounded-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center transition cursor-pointer shrink-0 shadow-sm" aria-label="Send message">
+        <i data-lucide="send" class="w-4 h-4"></i>
+      </button>
+    </form>
+  </aside>
+
+  <!-- ==================== FLOATING COPILOT LAUNCHER BUTTON ==================== -->
+  <button id="copilot-fab" type="button" class="fixed bottom-[90px] right-6 z-40 inline-flex items-center justify-center gap-2 h-12 w-12 sm:w-auto sm:px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-heading text-xs font-extrabold shadow-lg shadow-brand-600/30 border-2 border-white transition transform hover:scale-[1.03] cursor-pointer" title="Open IKONIX Product Advisor" aria-label="Open IKONIX Product Advisor">
+    <i data-lucide="sparkles" class="w-5 h-5 shrink-0"></i>
+    <span class="hidden sm:inline whitespace-nowrap">Ask Advisor</span>
+  </button>
 
   <!-- ==================== FLOATING WHATSAPP BUTTON ==================== -->
   <a href="https://wa.me/97430405104?text=Hello%20IKONIX%20Calibration%20Qatar%2C%20I%20would%20like%20to%20enquire%20about%20your%20instruments." data-site-wa-fab target="_blank" rel="noopener" class="whatsapp-fab whatsapp-pulse fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center" title="Chat on WhatsApp (+974 3040 5104)" aria-label="Chat on WhatsApp">
@@ -3919,6 +4147,7 @@ window.__IKONIX_ASSETS__ = {"images/clamp-meter.jpg":"data:image/jpeg;base64,/9j
     }
 
     refreshActiveViews();
+    if (typeof updateCopilotFabVisibility === 'function') updateCopilotFabVisibility();
     if (opts.scroll !== false) window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -3952,7 +4181,7 @@ window.__IKONIX_ASSETS__ = {"images/clamp-meter.jpg":"data:image/jpeg;base64,/9j
 
     track.innerHTML = PROMO_BANNERS.map((b, i) => `
       <button type="button" data-promo-brand="${escapeHtml(b.brand)}" class="promo-slide-item cursor-pointer text-left shrink-0" aria-label="${escapeHtml(b.alt)}">
-        <img src="${escapeHtml(resolveAssetMap(b.image))}" alt="${escapeHtml(b.alt)}" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async" draggable="false" class="w-full h-full object-cover object-center" />
+        <img src="${escapeHtml(resolveAssetMap(b.image))}" alt="${escapeHtml(b.alt)}" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async" draggable="false" class="w-full h-auto object-contain block" />
       </button>
     `).join('');
 
@@ -6143,6 +6372,507 @@ window.__IKONIX_ASSETS__ = {"images/clamp-meter.jpg":"data:image/jpeg;base64,/9j
     document.getElementById('seo-export-btn')?.addEventListener('click', exportCategoriesSeoJson);
   }
 
+  /* ---------------- IKONIX Copilot / AI Product Advisor (100% Client-Side, Zero API Keys) ---------------- */
+  const COPILOT_STOPWORDS = new Set([
+    'a','an','the','for','to','of','in','on','at','with','and','or','is','are','be','need','needs',
+    'want','looking','find','show','me','my','our','we','i','you','your','best','good','right','job',
+    'use','used','can','do','how','what','which','any','some','that','this','from','about','please',
+    'unit','units','device','tool','tools','equipment','instrument','instruments','meter','tester','check',
+    'measure','measuring','test','testing','application','applications','qatar','doha','wakrah','al','buy',
+    'price','quote','get','have','does','difference','between','versus','vs','like','kind','type'
+  ]);
+
+  const COPILOT_INTENTS = [
+    { keys: ['cooking oil','frying oil','fryer','kitchen oil','restaurant oil','oil tester','tpm'], terms: ['frying oil','cooking oil','testo 270','270'], categories: ['Food Safety'] },
+    { keys: ['cold room','freezer','fridge','chiller','cold chain','vaccine','storage temp','pharma','warehouse temp'], terms: ['data logger','temperature logger','humidity logger','usb logger','wifi logger'], categories: ['Temperature Data Loggers','Humidity Meters'] },
+    { keys: ['thermal camera','thermal imaging','infrared camera','hotspot','electrical inspection','panel inspection','ir camera'], terms: ['thermal camera','thermal imaging','infrared camera','flir','hikmicro'], categories: ['Thermal Imaging Cameras'] },
+    { keys: ['digital multimeter','multimeter','dmm','voltage tester','continuity'], terms: ['multimeter','true rms','dmm'], categories: ['Multimeters'] },
+    { keys: ['clamp meter','clamp','ac/dc current','ac current','dc current','amp clamp','leakage clamp'], terms: ['clamp meter','true rms clamp','current clamp'], categories: ['Clamp Meters'] },
+    { keys: ['pressure calibrator','pressure pump','hand pump','deadweight','hydraulic pump','pneumatic pump'], terms: ['pressure calibrator','hand pump','digital pressure','additel','druck','adt'], categories: ['Calibration Tools','Pressure Meters & Manometers'] },
+    { keys: ['loop calibrator','process calibrator','4-20ma','hart calibrator','multifunction calibrator'], terms: ['loop calibrator','process calibrator','multifunction','mA'], categories: ['Calibration Tools'] },
+    { keys: ['flue gas','boiler','exhaust','combustion','furnace','emissions'], terms: ['flue gas','combustion','testo 310','testo 300','analyzer'], categories: ['Gas Detectors & Analyzers'] },
+    { keys: ['airflow','air flow','duct','anemometer','ventilation','hvac','cfm','wind speed','air velocity'], terms: ['anemometer','air flow','vane','hot wire','balometer'], categories: ['Air Flow Meters'] },
+    { keys: ['air quality','co2','iaq','indoor air','dust','particulate','pm2.5'], terms: ['air quality','co2','iaq','particulate'], categories: ['Air Quality Meters','Air Sampling'] },
+    { keys: ['noise','sound level','decibel','acoustic','db meter','dosimeter'], terms: ['sound level','noise','decibel','acoustic','dosimeter'], categories: ['Sound Level Meters','Noise Monitoring'] },
+    { keys: ['water quality','ph meter','tds','conductivity','orp','dissolved oxygen','salinity','water test'], terms: ['ph','conductivity','tds','dissolved oxygen','water'], categories: ['Water Quality'] },
+    { keys: ['coating thickness','paint thickness','dft','ultrasonic thickness','metal thickness','wall thickness'], terms: ['thickness gauge','coating thickness','ultrasonic thickness','positector'], categories: ['Thickness Gauges','Surface Profile Gauges'] },
+    { keys: ['vibration','bearing','rotating machinery','alignment','acceleration'], terms: ['vibration meter','vibrometer','acceleration'], categories: ['Vibration Meters'] },
+    { keys: ['earth tester','ground tester','earth resistance','insulation','megohm','switchgear'], terms: ['insulation','earth','ground resistance','megohm'], categories: ['Insulation Testers','Resistances Testers'] },
+    { keys: ['oscilloscope','waveform','signal','benchtop','logic analyzer'], terms: ['oscilloscope','waveform','spectrum analyzer','rigol','siglent'], categories: ['Oscilloscopes','Test Bench'] },
+    { keys: ['power supply','dc supply','bench power','programmable supply'], terms: ['power supply','dc power','programmable'], categories: ['Power Supplies'] },
+    { keys: ['power analyzer','power quality','harmonics','energy logger'], terms: ['power analyzer','power quality','energy'], categories: ['Power Analyzers'] },
+    { keys: ['moisture','damp','wood moisture','concrete moisture','leak wall'], terms: ['moisture meter','pinless','damp'], categories: ['Moisture Meters'] },
+    { keys: ['tachometer','rpm','motor speed','shaft speed'], terms: ['tachometer','rpm','stroboscope'], categories: ['Tachometers'] },
+    { keys: ['light meter','lux','illuminance','led light','lighting'], terms: ['light meter','lux','illuminance'], categories: ['Light Meters'] },
+    { keys: ['videoscope','borescope','endoscope','pipe inspection','camera probe'], terms: ['videoscope','borescope','inspection camera'], categories: ['Videoscopes'] },
+    { keys: ['force gauge','push pull','tension','compression'], terms: ['force gauge','push pull','dynamometer'], categories: ['Force Gauges'] },
+    { keys: ['battery tester','battery health','internal resistance','ups battery'], terms: ['battery tester','battery analyzer'], categories: ['Battery Testers'] },
+    { keys: ['gas detector','h2s','ch4','toxic gas','combustible','gas leak'], terms: ['gas detector','gas leak','combustible','bw'], categories: ['Gas Detectors & Analyzers'] },
+    { keys: ['heat stress','wbgt','heat index','outdoor worker'], terms: ['heat index','heat stress','wbgt','kestrel'], categories: ['Heat Index Meters'] },
+    { keys: ['ndt','magnetic particle','crack','yoke','flaw detector'], terms: ['magnetic particle','yoke','ndt','arora'], categories: ['Magnetic Particle Testing'] },
+    { keys: ['caliper','micrometer','dimensional','mitutoyo','dial gauge'], terms: ['caliper','micrometer','mitutoyo','kroeplin'], categories: ['Dimensional Metrology'] },
+    { keys: ['food safety','haccp','hygiene','atp','thermometer food'], terms: ['food','hygiena','atp','cooking','frying'], categories: ['Food Safety','Analytical'] },
+    { keys: ['refrigeration','manifold','ac gas','vacuum pump','hvac/r'], terms: ['manifold','refrigeration','vacuum','testo 550','testo 565'], categories: ['Refrigeration'] },
+    { keys: ['infrared thermometer','ir thermometer','surface temp','thermometer','temperature probe'], terms: ['infrared thermometer','thermometer','temp probe','temperature'], categories: ['Temperature Measuring Instruments'] },
+    { keys: ['humidity','hygrometer','dew point','rh'], terms: ['humidity','hygrometer','dew point'], categories: ['Humidity Meters'] }
+  ];
+
+  const copilotState = {
+    open: false,
+    initialized: false,
+    lastQuery: '',
+    lastMatches: [],
+    lastBrandExcluded: new Set(),
+    qty: '',
+    leadContext: 'Product Enquiry'
+  };
+
+  function updateCopilotFabVisibility() {
+    const fab = document.getElementById('copilot-fab');
+    if (!fab) return;
+    const hide = state.route === 'admin' || copilotState.open;
+    fab.classList.toggle('hidden', hide);
+  }
+
+  function scrollCopilotToBottom() {
+    const box = document.getElementById('copilot-messages');
+    if (box) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+  }
+
+  function appendCopilotMsg(html, role = 'bot') {
+    const box = document.getElementById('copilot-messages');
+    if (!box) return null;
+    const wrap = document.createElement('div');
+    if (role === 'user') {
+      wrap.className = 'copilot-msg-user';
+      wrap.textContent = html;
+    } else {
+      wrap.className = 'space-y-2.5';
+      wrap.innerHTML = html;
+    }
+    box.appendChild(wrap);
+    refreshIcons(wrap);
+    hydrateIdbImages(wrap);
+    scrollCopilotToBottom();
+    return wrap;
+  }
+
+  function findCopilotMatches(rawQuery, opts = {}) {
+    const q = String(rawQuery || '').toLowerCase().trim();
+    const excludeBrands = opts.excludeBrands || new Set();
+    const onlyBrand = opts.onlyBrand ? String(opts.onlyBrand).toLowerCase() : '';
+    const limit = opts.limit || 4;
+    if (!q || !state.catalog.products.length) return { matches: [], intentCategories: [], altBrands: [] };
+
+    const matchedIntents = COPILOT_INTENTS.filter((it) => it.keys.some((k) => q.includes(k)));
+    const intentCategories = new Set();
+    const boostTerms = [];
+    matchedIntents.forEach((it) => {
+      it.categories.forEach((c) => intentCategories.add(c.toLowerCase()));
+      it.terms.forEach((t) => boostTerms.push(t.toLowerCase()));
+    });
+
+    const rawTokens = q.replace(/[^a-z0-9./+\-\s]/g, ' ').split(/\s+/).filter((t) => t.length >= 2);
+    const meaningful = rawTokens.filter((t) => !COPILOT_STOPWORDS.has(t));
+    const tokens = meaningful.length ? meaningful : rawTokens;
+
+    const prods = state.catalog.products;
+    const hay = state.index.searchHaystack;
+    const scored = [];
+
+    for (let i = 0; i < prods.length; i++) {
+      const p = prods[i];
+      const brLow = String(p.brand || '').toLowerCase();
+      if (onlyBrand && brLow !== onlyBrand) continue;
+      if (excludeBrands.has(brLow)) continue;
+
+      const nameLow = String(p.name || '').toLowerCase();
+      const modelLow = String(p.model || '').toLowerCase();
+      const catLow = String(p.category || '').toLowerCase();
+      const h = hay[i] || `${nameLow} ${modelLow} ${brLow} ${catLow}`;
+
+      let s = 0;
+      if (intentCategories.has(catLow)) s += 55;
+      for (let bt = 0; bt < boostTerms.length; bt++) {
+        const term = boostTerms[bt];
+        if (nameLow.includes(term)) s += 42;
+        else if (h.includes(term)) s += 16;
+      }
+      if (modelLow && modelLow === q) s += 260;
+      if (nameLow.includes(q) && q.length >= 3) s += 140;
+
+      let tokenHits = 0;
+      for (let t = 0; t < tokens.length; t++) {
+        const tk = tokens[t];
+        if (modelLow && modelLow.includes(tk)) { s += 70; tokenHits++; }
+        else if (nameLow.includes(tk)) { s += 45; tokenHits++; }
+        else if (brLow.includes(tk)) { s += 40; tokenHits++; }
+        else if (catLow.includes(tk)) { s += 30; tokenHits++; }
+        else if (h.includes(tk)) { s += 12; tokenHits++; }
+      }
+      if (s <= 0) continue;
+      if (tokens.length > 1 && tokenHits === tokens.length) s += 35;
+      if (p.image && /^https?:\/\//i.test(p.image)) s += 6;
+      if (p.pdf) s += 4;
+      if (p.status === 'In Stock') s += 3;
+      scored.push({ p, s });
+    }
+
+    scored.sort((a, b) => (b.s - a.s) || (a.p.name || '').localeCompare(b.p.name || ''));
+
+    // Diversify top picks across brands when showing general results
+    const matches = [];
+    const seenBrandCounts = new Map();
+    for (let i = 0; i < scored.length && matches.length < limit; i++) {
+      const item = scored[i].p;
+      const bKey = String(item.brand || '').toLowerCase();
+      const bCnt = seenBrandCounts.get(bKey) || 0;
+      if (!onlyBrand && matches.length < 3 && bCnt >= 2 && scored.length > limit * 2) continue;
+      matches.push(item);
+      seenBrandCounts.set(bKey, bCnt + 1);
+    }
+    if (matches.length < limit) {
+      for (let i = 0; i < scored.length && matches.length < limit; i++) {
+        if (!matches.includes(scored[i].p)) matches.push(scored[i].p);
+      }
+    }
+
+    // Gather up to 5 alternative brand names matching the query
+    const shownBrands = new Set(matches.map((m) => String(m.brand || '').toLowerCase()));
+    const altBrands = [];
+    const seenAlt = new Set();
+    for (let i = 0; i < scored.length && altBrands.length < 5; i++) {
+      const bn = String(scored[i].p.brand || '').trim();
+      const bl = bn.toLowerCase();
+      if (bn && !shownBrands.has(bl) && !seenAlt.has(bl)) {
+        seenAlt.add(bl);
+        altBrands.push(bn);
+      }
+    }
+
+    return { matches, intentCategories: Array.from(intentCategories), altBrands };
+  }
+
+  function renderCopilotProductCard(p) {
+    const imgUrl = getFastImgSrc(p.image);
+    const refAttr = p.image && p.image.startsWith('idb:') ? `data-media-ref="${escapeHtml(p.image)}"` : '';
+    const hasPrice = hasValidPrice(p.price);
+    const priceText = hasPrice ? formatPriceAED(p.price) : 'Request Quote';
+    const qtyNote = copilotState.qty ? `\n• Quantity: ${copilotState.qty}` : '';
+    const prodSlug = state.index.idToSlug.get(p.id) || slugify(p.name || p.model || p.id);
+    const waMsg = `Hello IKONIX Calibration Qatar,\nI used the IKONIX Product Advisor and would like a quote for:\n\n• Product: ${p.name}\n• Brand: ${p.brand}\n• Model: ${p.model || '-'}${qtyNote}\n• Link: ${SITE_BASE_URL}/product-view/${prodSlug}`;
+    return `
+      <div class="copilot-product-card">
+        <div class="flex items-start gap-2.5">
+          <div class="w-16 h-16 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+            <img src="${escapeHtml(imgUrl)}" ${refAttr} alt="${escapeHtml(p.brand)} ${escapeHtml(p.name)} in Qatar" loading="lazy" decoding="async" class="max-w-full max-h-full object-contain" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-extrabold uppercase tracking-wide text-brand-600 truncate">${escapeHtml(p.brand)}</div>
+            <div class="text-xs font-bold text-charcoal-900 leading-snug line-clamp-2">${escapeHtml(p.name)}</div>
+            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              ${p.model ? `<span class="text-[10px] font-mono text-zinc-500 truncate">${escapeHtml(p.model)}</span>` : ''}
+              <span class="text-[11px] font-extrabold ${hasPrice ? 'text-brand-600' : 'text-zinc-600'}">${escapeHtml(priceText)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <button type="button" data-copilot-view="${escapeHtml(p.id)}" class="flex-1 min-w-[88px] px-2.5 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[10px] font-bold transition cursor-pointer">View Product</button>
+          <a href="${makeWhatsAppUrl(waMsg)}" target="_blank" rel="noopener" class="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">Request Quote (WhatsApp)</a>
+          <button type="button" data-copilot-compare="${escapeHtml(p.brand)}" class="w-full px-2.5 py-1 rounded-full border border-zinc-200 hover:border-brand-600 text-zinc-600 hover:text-brand-600 text-[10px] font-bold transition cursor-pointer">Compare / Alternative Brands</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function appendCopilotLeadForm(reason = 'Product Enquiry') {
+    copilotState.leadContext = reason;
+    const summaryBits = [];
+    if (copilotState.lastQuery) summaryBits.push(`Need: ${copilotState.lastQuery}`);
+    if (copilotState.qty) summaryBits.push(`Qty: ${copilotState.qty}`);
+    const contextText = summaryBits.length ? summaryBits.join(' • ') : reason;
+    appendCopilotMsg(`
+      <div class="copilot-msg-bot border-brand-200 bg-brand-50/40">
+        <div class="font-heading font-extrabold text-xs text-charcoal-900 mb-1">${escapeHtml(reason)} — Quick Details</div>
+        <p class="text-[11px] text-zinc-600 mb-2.5">Share your details and our Al Wakrah, Qatar team will reply with QAR pricing &amp; availability. (${escapeHtml(contextText)})</p>
+        <form class="copilot-lead-form space-y-2">
+          <input name="name" type="text" required placeholder="Your Name *" class="w-full px-3 py-2 text-xs rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-brand-600" />
+          <input name="email" type="email" required placeholder="Email Address *" class="w-full px-3 py-2 text-xs rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-brand-600" />
+          <input name="whatsapp" type="tel" required placeholder="WhatsApp Number (+974...) *" class="w-full px-3 py-2 text-xs rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-brand-600" />
+          <button type="submit" class="w-full py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition cursor-pointer">Submit Enquiry</button>
+        </form>
+      </div>
+    `, 'bot');
+  }
+
+  function renderCopilotWelcome() {
+    const box = document.getElementById('copilot-messages');
+    if (box) box.innerHTML = '';
+    copilotState.lastQuery = '';
+    copilotState.lastMatches = [];
+    copilotState.lastBrandExcluded = new Set();
+    copilotState.qty = '';
+    copilotState.initialized = true;
+    appendCopilotMsg(`
+      <div class="copilot-msg-bot">
+        <div class="font-heading font-extrabold text-sm text-charcoal-900 mb-1">Hi! I'm the IKONIX Product Advisor 👋</div>
+        <p class="text-xs text-zinc-600 leading-relaxed">
+          Based in <strong>Al Wakrah, Qatar</strong> — tell me what you need to measure or inspect in plain English, and I'll match real instruments from our <strong>${state.catalog.products.length.toLocaleString()}+</strong> product catalog across <strong>${state.catalog.brands.length}</strong> brands.
+        </p>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <button type="button" data-copilot-quick="Cooking oil tester for kitchen" class="copilot-chip">Cooking oil tester</button>
+          <button type="button" data-copilot-quick="Data logger for cold room" class="copilot-chip">Cold room logger</button>
+          <button type="button" data-copilot-quick="Thermal camera for electrical inspection" class="copilot-chip">Thermal camera</button>
+          <button type="button" data-copilot-quick="Digital multimeter" class="copilot-chip">Digital multimeter</button>
+          <button type="button" data-copilot-quick="Pressure calibrator" class="copilot-chip">Pressure calibrator</button>
+        </div>
+      </div>
+    `, 'bot');
+  }
+
+  function handleCopilotQuery(rawText, opts = {}) {
+    const q = String(rawText || '').trim();
+    if (!q) return;
+    if (!opts.silentUser) appendCopilotMsg(q, 'user');
+
+    const qLow = q.toLowerCase();
+    // Calibration / contact intent
+    if (/(calibrat(e|ion)|certificate|iso|traceable|service center|location|address|phone|email)/.test(qLow) &&
+        !/(pressure calibrator|loop calibrator|process calibrator|calibration tool)/.test(qLow)) {
+      appendCopilotMsg(`
+        <div class="copilot-msg-bot">
+          <div class="font-heading font-bold text-xs text-charcoal-900 mb-1">IKONIX Calibration Qatar — Support &amp; Calibration</div>
+          <p class="text-xs text-zinc-600 leading-relaxed">
+            We support customers across <strong>Al Wakrah, Doha, and Qatar</strong> with measurement equipment, ISO/IEC 17025 traceable calibration coordination, and prompt QAR quotations.
+            <br /><br />
+            📍 2nd Floor, Al Wakra Office, S6-1, 73 Street 720, Al Wakrah, Qatar<br />
+            📞 +974 3040 5104 &bull; ✉️ info@ikonixcalibration.com
+          </p>
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            <button type="button" data-copilot-open-lead="Calibration Request" class="copilot-chip">Request Calibration Form</button>
+            <a href="${makeWhatsAppUrl('Hello IKONIX Calibration Qatar, I would like to enquire about calibration support: ' + q)}" target="_blank" rel="noopener" class="copilot-chip !border-emerald-300 !text-emerald-700 hover:!bg-emerald-600 hover:!text-white">WhatsApp Now</a>
+          </div>
+        </div>
+      `, 'bot');
+      return;
+    }
+
+    if (!opts.isCompare) {
+      copilotState.lastQuery = q;
+      copilotState.lastBrandExcluded = new Set();
+    }
+
+    const { matches, altBrands } = findCopilotMatches(copilotState.lastQuery || q, {
+      excludeBrands: opts.excludeBrands,
+      onlyBrand: opts.onlyBrand,
+      limit: 4
+    });
+    copilotState.lastMatches = matches;
+
+    if (!matches.length) {
+      appendCopilotMsg(`
+        <div class="copilot-msg-bot">
+          <div class="font-heading font-bold text-xs text-charcoal-900 mb-1">No exact match found for "${escapeHtml(q)}"</div>
+          <p class="text-xs text-zinc-600">Try shorter keywords like <em>multimeter</em>, <em>thermal camera</em>, <em>data logger</em>, <em>cooking oil</em>, or share your requirement so our Qatar team can source it for you.</p>
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            <button type="button" data-copilot-open-lead="Custom Instrument Sourcing" class="copilot-chip">Request Custom Quote</button>
+            <button type="button" data-copilot-quick="Clamp meter" class="copilot-chip">Clamp meter</button>
+            <button type="button" data-copilot-quick="Water quality meter" class="copilot-chip">Water quality</button>
+          </div>
+        </div>
+      `, 'bot');
+      return;
+    }
+
+    const headingText = opts.onlyBrand
+      ? `Here are matching <strong>${escapeHtml(opts.onlyBrand)}</strong> options from our Qatar catalog:`
+      : (opts.isCompare
+        ? `Here are <strong>alternative brand</strong> options matching "<em>${escapeHtml(copilotState.lastQuery)}</em>":`
+        : `I found <strong>${matches.length}</strong> strong match${matches.length === 1 ? '' : 'es'} for "<em>${escapeHtml(q)}</em>":`);
+
+    const altBrandChips = altBrands.length
+      ? `<div class="mt-2 pt-2 border-t border-zinc-100">
+           <div class="text-[11px] font-semibold text-zinc-500 mb-1.5">Need a different brand?</div>
+           <div class="flex flex-wrap gap-1.5">
+             ${altBrands.map((bn) => `<button type="button" data-copilot-brand="${escapeHtml(bn)}" class="copilot-chip">${escapeHtml(bn)}</button>`).join('')}
+           </div>
+         </div>`
+      : '';
+
+    const qtyChips = !opts.isCompare
+      ? `<div class="mt-2 pt-2 border-t border-zinc-100">
+           <div class="text-[11px] font-semibold text-zinc-500 mb-1.5">How many units do you need?</div>
+           <div class="flex flex-wrap gap-1.5">
+             ${['1', '2–5', '6–10', 'More than 20'].map((qVal) => `<button type="button" data-copilot-qty="${escapeHtml(qVal)}" class="copilot-chip ${copilotState.qty === qVal ? 'selected' : ''}">${escapeHtml(qVal)}</button>`).join('')}
+           </div>
+         </div>`
+      : '';
+
+    appendCopilotMsg(`
+      <div class="copilot-msg-bot">${headingText}</div>
+      <div class="space-y-2">
+        ${matches.map(renderCopilotProductCard).join('')}
+      </div>
+      <div class="copilot-msg-bot">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-charcoal-900">Want a formal QAR quotation?</span>
+          <button type="button" data-copilot-open-lead="Formal QAR Quotation" class="copilot-chip">Open Lead Form</button>
+        </div>
+        ${qtyChips}
+        ${altBrandChips}
+      </div>
+    `, 'bot');
+  }
+
+  function openCopilotDrawer(initialQuery = '') {
+    const drawer = document.getElementById('copilot-drawer');
+    const backdrop = document.getElementById('copilot-backdrop');
+    if (!drawer || !backdrop) return;
+    if (!copilotState.initialized) renderCopilotWelcome();
+    copilotState.open = true;
+    backdrop.classList.remove('hidden');
+    requestAnimationFrame(() => drawer.classList.add('open'));
+    document.body.style.overflow = 'hidden';
+    updateCopilotFabVisibility();
+    if (initialQuery) handleCopilotQuery(initialQuery);
+    else setTimeout(() => document.getElementById('copilot-chat-input')?.focus(), 180);
+  }
+
+  function closeCopilotDrawer() {
+    const drawer = document.getElementById('copilot-drawer');
+    const backdrop = document.getElementById('copilot-backdrop');
+    if (!drawer || !backdrop) return;
+    copilotState.open = false;
+    drawer.classList.remove('open');
+    backdrop.classList.add('hidden');
+    document.body.style.overflow = '';
+    updateCopilotFabVisibility();
+  }
+
+  function bindCopilotEvents() {
+    // Homepage Advisor bar submit
+    document.getElementById('home-copilot-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('home-copilot-input');
+      const val = (inp?.value || '').trim();
+      openCopilotDrawer(val);
+    });
+
+    // Homepage quick-suggestion chips
+    document.querySelectorAll('[data-copilot-chip]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const q = btn.getAttribute('data-copilot-chip') || '';
+        const inp = document.getElementById('home-copilot-input');
+        if (inp) inp.value = q;
+        openCopilotDrawer(q);
+      });
+    });
+
+    // Floating launcher, close, backdrop, reset, calibration
+    document.getElementById('copilot-fab')?.addEventListener('click', () => openCopilotDrawer());
+    document.getElementById('copilot-close-btn')?.addEventListener('click', closeCopilotDrawer);
+    document.getElementById('copilot-backdrop')?.addEventListener('click', closeCopilotDrawer);
+    document.getElementById('copilot-reset-btn')?.addEventListener('click', renderCopilotWelcome);
+    document.getElementById('copilot-calibration-btn')?.addEventListener('click', () => {
+      appendCopilotLeadForm('Calibration Support Request');
+    });
+
+    // Chat input submit
+    document.getElementById('copilot-chat-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('copilot-chat-input');
+      const val = (inp?.value || '').trim();
+      if (!val) return;
+      inp.value = '';
+      handleCopilotQuery(val);
+    });
+
+    // Delegated actions inside chat messages
+    document.getElementById('copilot-messages')?.addEventListener('click', (e) => {
+      const viewBtn = e.target.closest('[data-copilot-view]');
+      if (viewBtn) {
+        const id = viewBtn.getAttribute('data-copilot-view');
+        closeCopilotDrawer();
+        openProductModal(id);
+        return;
+      }
+      const cmpBtn = e.target.closest('[data-copilot-compare]');
+      if (cmpBtn) {
+        const b = String(cmpBtn.getAttribute('data-copilot-compare') || '').toLowerCase();
+        if (b) copilotState.lastBrandExcluded.add(b);
+        copilotState.lastMatches.forEach((m) => {
+          if (m.brand) copilotState.lastBrandExcluded.add(String(m.brand).toLowerCase());
+        });
+        appendCopilotMsg(`Show alternative brands to ${cmpBtn.getAttribute('data-copilot-compare')}`, 'user');
+        handleCopilotQuery(copilotState.lastQuery, { isCompare: true, silentUser: true, excludeBrands: copilotState.lastBrandExcluded });
+        return;
+      }
+      const brBtn = e.target.closest('[data-copilot-brand]');
+      if (brBtn) {
+        const bn = brBtn.getAttribute('data-copilot-brand');
+        appendCopilotMsg(`Show ${bn} options`, 'user');
+        handleCopilotQuery(copilotState.lastQuery, { isCompare: true, silentUser: true, onlyBrand: bn });
+        return;
+      }
+      const qtyBtn = e.target.closest('[data-copilot-qty]');
+      if (qtyBtn) {
+        const qVal = qtyBtn.getAttribute('data-copilot-qty');
+        copilotState.qty = qVal;
+        qtyBtn.parentElement?.querySelectorAll('[data-copilot-qty]').forEach((b) => b.classList.toggle('selected', b === qtyBtn));
+        appendCopilotMsg(`Quantity needed: ${qVal}`, 'user');
+        appendCopilotMsg(`
+          <div class="copilot-msg-bot">
+            Got it — noted <strong>${escapeHtml(qVal)}</strong> unit${qVal === '1' ? '' : 's'}. Your WhatsApp quote buttons now include this quantity. Would you like our Al Wakrah team to send a formal QAR quotation?
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" data-copilot-open-lead="Formal Quote (${escapeHtml(qVal)} units)" class="copilot-chip">Share Contact Details</button>
+              <a href="${makeWhatsAppUrl(`Hello IKONIX Calibration Qatar, I need ${qVal} unit(s) for: ${copilotState.lastQuery || 'Test & Measurement Instruments'}. Please share a QAR quotation.`)}" target="_blank" rel="noopener" class="copilot-chip !border-emerald-300 !text-emerald-700 hover:!bg-emerald-600 hover:!text-white">WhatsApp Us</a>
+            </div>
+          </div>
+        `, 'bot');
+        return;
+      }
+      const quickBtn = e.target.closest('[data-copilot-quick]');
+      if (quickBtn) {
+        handleCopilotQuery(quickBtn.getAttribute('data-copilot-quick'));
+        return;
+      }
+      const leadBtn = e.target.closest('[data-copilot-open-lead]');
+      if (leadBtn) {
+        appendCopilotLeadForm(leadBtn.getAttribute('data-copilot-open-lead') || 'Product Enquiry');
+      }
+    });
+
+    // Quick lead form submission inside chat (100% client-side — WhatsApp / Email handoff)
+    document.getElementById('copilot-messages')?.addEventListener('submit', (e) => {
+      const form = e.target.closest('.copilot-lead-form');
+      if (!form) return;
+      e.preventDefault();
+      const fd = new FormData(form);
+      const name = String(fd.get('name') || '').trim();
+      const email = String(fd.get('email') || '').trim();
+      const wa = String(fd.get('whatsapp') || '').trim();
+      if (!name || !email || !wa) return;
+      const msgBody = `Hello IKONIX Calibration Qatar,\nEnquiry Type: ${copilotState.leadContext}\nName: ${name}\nEmail: ${email}\nWhatsApp: ${wa}\nRequirement: ${copilotState.lastQuery || '-'}\nQuantity: ${copilotState.qty || 'To be confirmed'}\n\nPlease share availability and a formal QAR quotation.`;
+      const mailHref = `mailto:info@ikonixcalibration.com?subject=${encodeURIComponent(`${copilotState.leadContext} — ${name}`)}&body=${encodeURIComponent(msgBody)}`;
+      form.querySelector('button[type="submit"]')?.setAttribute('disabled', 'true');
+      appendCopilotMsg(`
+        <div class="copilot-msg-bot border-emerald-200 bg-emerald-50/70">
+          <div class="font-heading font-bold text-xs text-emerald-800 mb-1">Thanks, ${escapeHtml(name)}! Your request is ready to send.</div>
+          <p class="text-[11px] text-zinc-700 leading-relaxed mb-2.5">Click below to send your pre-filled enquiry directly to our Al Wakrah, Qatar desk for the fastest response:</p>
+          <div class="flex flex-wrap gap-1.5">
+            <a href="${makeWhatsAppUrl(msgBody)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Send on WhatsApp (+974 3040 5104)</a>
+            <a href="${mailHref}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-brand-50 text-brand-700 border border-brand-200 text-[11px] font-bold">Send via Email</a>
+          </div>
+        </div>
+      `, 'bot');
+    });
+
+    // Escape closes Copilot drawer
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && copilotState.open) closeCopilotDrawer();
+    });
+  }
+
   /* ---------------- Boot ---------------- */
   function init() {
     try { ['ikonix_uae_meta_v9','ikonix_uae_meta_v10','ikonix_uae_catalog_v8','ikonix_uae_catalog_v9','ikonix_uae_catalog_v10','ikonix_uae_meta_v11','ikonix_uae_meta_v12','ikonix_uae_meta_v13'].forEach((k) => localStorage.removeItem(k)); } catch {}
@@ -6154,6 +6884,7 @@ window.__IKONIX_ASSETS__ = {"images/clamp-meter.jpg":"data:image/jpeg;base64,/9j
     initPromoCarousel();
     initProductsInfiniteScroll();
     bindEvents();
+    bindCopilotEvents();
 
     const initialParsed = getCurrentRouteParsed();
 
@@ -6166,6 +6897,7 @@ window.__IKONIX_ASSETS__ = {"images/clamp-meter.jpg":"data:image/jpeg;base64,/9j
       navigate('products', { preserveFilters: true, scroll: false, replace: true });
     }
     refreshIcons();
+    updateCopilotFabVisibility();
     refreshCategorySeoAsync();
     if (!loadedSync) {
       // Only fetch externally if no embedded catalog is present (e.g. dev mode)

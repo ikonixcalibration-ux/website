@@ -1298,6 +1298,7 @@
     }
 
     refreshActiveViews();
+    if (typeof updateCopilotFabVisibility === 'function') updateCopilotFabVisibility();
     if (opts.scroll !== false) window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -1331,7 +1332,7 @@
 
     track.innerHTML = PROMO_BANNERS.map((b, i) => `
       <button type="button" data-promo-brand="${escapeHtml(b.brand)}" class="promo-slide-item cursor-pointer text-left shrink-0" aria-label="${escapeHtml(b.alt)}">
-        <img src="${escapeHtml(resolveAssetMap(b.image))}" alt="${escapeHtml(b.alt)}" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async" draggable="false" class="w-full h-full object-cover object-center" />
+        <img src="${escapeHtml(resolveAssetMap(b.image))}" alt="${escapeHtml(b.alt)}" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async" draggable="false" class="w-full h-auto object-contain block" />
       </button>
     `).join('');
 
@@ -3522,6 +3523,507 @@
     document.getElementById('seo-export-btn')?.addEventListener('click', exportCategoriesSeoJson);
   }
 
+  /* ---------------- IKONIX Copilot / AI Product Advisor (100% Client-Side, Zero API Keys) ---------------- */
+  const COPILOT_STOPWORDS = new Set([
+    'a','an','the','for','to','of','in','on','at','with','and','or','is','are','be','need','needs',
+    'want','looking','find','show','me','my','our','we','i','you','your','best','good','right','job',
+    'use','used','can','do','how','what','which','any','some','that','this','from','about','please',
+    'unit','units','device','tool','tools','equipment','instrument','instruments','meter','tester','check',
+    'measure','measuring','test','testing','application','applications','qatar','doha','wakrah','al','buy',
+    'price','quote','get','have','does','difference','between','versus','vs','like','kind','type'
+  ]);
+
+  const COPILOT_INTENTS = [
+    { keys: ['cooking oil','frying oil','fryer','kitchen oil','restaurant oil','oil tester','tpm'], terms: ['frying oil','cooking oil','testo 270','270'], categories: ['Food Safety'] },
+    { keys: ['cold room','freezer','fridge','chiller','cold chain','vaccine','storage temp','pharma','warehouse temp'], terms: ['data logger','temperature logger','humidity logger','usb logger','wifi logger'], categories: ['Temperature Data Loggers','Humidity Meters'] },
+    { keys: ['thermal camera','thermal imaging','infrared camera','hotspot','electrical inspection','panel inspection','ir camera'], terms: ['thermal camera','thermal imaging','infrared camera','flir','hikmicro'], categories: ['Thermal Imaging Cameras'] },
+    { keys: ['digital multimeter','multimeter','dmm','voltage tester','continuity'], terms: ['multimeter','true rms','dmm'], categories: ['Multimeters'] },
+    { keys: ['clamp meter','clamp','ac/dc current','ac current','dc current','amp clamp','leakage clamp'], terms: ['clamp meter','true rms clamp','current clamp'], categories: ['Clamp Meters'] },
+    { keys: ['pressure calibrator','pressure pump','hand pump','deadweight','hydraulic pump','pneumatic pump'], terms: ['pressure calibrator','hand pump','digital pressure','additel','druck','adt'], categories: ['Calibration Tools','Pressure Meters & Manometers'] },
+    { keys: ['loop calibrator','process calibrator','4-20ma','hart calibrator','multifunction calibrator'], terms: ['loop calibrator','process calibrator','multifunction','mA'], categories: ['Calibration Tools'] },
+    { keys: ['flue gas','boiler','exhaust','combustion','furnace','emissions'], terms: ['flue gas','combustion','testo 310','testo 300','analyzer'], categories: ['Gas Detectors & Analyzers'] },
+    { keys: ['airflow','air flow','duct','anemometer','ventilation','hvac','cfm','wind speed','air velocity'], terms: ['anemometer','air flow','vane','hot wire','balometer'], categories: ['Air Flow Meters'] },
+    { keys: ['air quality','co2','iaq','indoor air','dust','particulate','pm2.5'], terms: ['air quality','co2','iaq','particulate'], categories: ['Air Quality Meters','Air Sampling'] },
+    { keys: ['noise','sound level','decibel','acoustic','db meter','dosimeter'], terms: ['sound level','noise','decibel','acoustic','dosimeter'], categories: ['Sound Level Meters','Noise Monitoring'] },
+    { keys: ['water quality','ph meter','tds','conductivity','orp','dissolved oxygen','salinity','water test'], terms: ['ph','conductivity','tds','dissolved oxygen','water'], categories: ['Water Quality'] },
+    { keys: ['coating thickness','paint thickness','dft','ultrasonic thickness','metal thickness','wall thickness'], terms: ['thickness gauge','coating thickness','ultrasonic thickness','positector'], categories: ['Thickness Gauges','Surface Profile Gauges'] },
+    { keys: ['vibration','bearing','rotating machinery','alignment','acceleration'], terms: ['vibration meter','vibrometer','acceleration'], categories: ['Vibration Meters'] },
+    { keys: ['earth tester','ground tester','earth resistance','insulation','megohm','switchgear'], terms: ['insulation','earth','ground resistance','megohm'], categories: ['Insulation Testers','Resistances Testers'] },
+    { keys: ['oscilloscope','waveform','signal','benchtop','logic analyzer'], terms: ['oscilloscope','waveform','spectrum analyzer','rigol','siglent'], categories: ['Oscilloscopes','Test Bench'] },
+    { keys: ['power supply','dc supply','bench power','programmable supply'], terms: ['power supply','dc power','programmable'], categories: ['Power Supplies'] },
+    { keys: ['power analyzer','power quality','harmonics','energy logger'], terms: ['power analyzer','power quality','energy'], categories: ['Power Analyzers'] },
+    { keys: ['moisture','damp','wood moisture','concrete moisture','leak wall'], terms: ['moisture meter','pinless','damp'], categories: ['Moisture Meters'] },
+    { keys: ['tachometer','rpm','motor speed','shaft speed'], terms: ['tachometer','rpm','stroboscope'], categories: ['Tachometers'] },
+    { keys: ['light meter','lux','illuminance','led light','lighting'], terms: ['light meter','lux','illuminance'], categories: ['Light Meters'] },
+    { keys: ['videoscope','borescope','endoscope','pipe inspection','camera probe'], terms: ['videoscope','borescope','inspection camera'], categories: ['Videoscopes'] },
+    { keys: ['force gauge','push pull','tension','compression'], terms: ['force gauge','push pull','dynamometer'], categories: ['Force Gauges'] },
+    { keys: ['battery tester','battery health','internal resistance','ups battery'], terms: ['battery tester','battery analyzer'], categories: ['Battery Testers'] },
+    { keys: ['gas detector','h2s','ch4','toxic gas','combustible','gas leak'], terms: ['gas detector','gas leak','combustible','bw'], categories: ['Gas Detectors & Analyzers'] },
+    { keys: ['heat stress','wbgt','heat index','outdoor worker'], terms: ['heat index','heat stress','wbgt','kestrel'], categories: ['Heat Index Meters'] },
+    { keys: ['ndt','magnetic particle','crack','yoke','flaw detector'], terms: ['magnetic particle','yoke','ndt','arora'], categories: ['Magnetic Particle Testing'] },
+    { keys: ['caliper','micrometer','dimensional','mitutoyo','dial gauge'], terms: ['caliper','micrometer','mitutoyo','kroeplin'], categories: ['Dimensional Metrology'] },
+    { keys: ['food safety','haccp','hygiene','atp','thermometer food'], terms: ['food','hygiena','atp','cooking','frying'], categories: ['Food Safety','Analytical'] },
+    { keys: ['refrigeration','manifold','ac gas','vacuum pump','hvac/r'], terms: ['manifold','refrigeration','vacuum','testo 550','testo 565'], categories: ['Refrigeration'] },
+    { keys: ['infrared thermometer','ir thermometer','surface temp','thermometer','temperature probe'], terms: ['infrared thermometer','thermometer','temp probe','temperature'], categories: ['Temperature Measuring Instruments'] },
+    { keys: ['humidity','hygrometer','dew point','rh'], terms: ['humidity','hygrometer','dew point'], categories: ['Humidity Meters'] }
+  ];
+
+  const copilotState = {
+    open: false,
+    initialized: false,
+    lastQuery: '',
+    lastMatches: [],
+    lastBrandExcluded: new Set(),
+    qty: '',
+    leadContext: 'Product Enquiry'
+  };
+
+  function updateCopilotFabVisibility() {
+    const fab = document.getElementById('copilot-fab');
+    if (!fab) return;
+    const hide = state.route === 'admin' || copilotState.open;
+    fab.classList.toggle('hidden', hide);
+  }
+
+  function scrollCopilotToBottom() {
+    const box = document.getElementById('copilot-messages');
+    if (box) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+  }
+
+  function appendCopilotMsg(html, role = 'bot') {
+    const box = document.getElementById('copilot-messages');
+    if (!box) return null;
+    const wrap = document.createElement('div');
+    if (role === 'user') {
+      wrap.className = 'copilot-msg-user';
+      wrap.textContent = html;
+    } else {
+      wrap.className = 'space-y-2.5';
+      wrap.innerHTML = html;
+    }
+    box.appendChild(wrap);
+    refreshIcons(wrap);
+    hydrateIdbImages(wrap);
+    scrollCopilotToBottom();
+    return wrap;
+  }
+
+  function findCopilotMatches(rawQuery, opts = {}) {
+    const q = String(rawQuery || '').toLowerCase().trim();
+    const excludeBrands = opts.excludeBrands || new Set();
+    const onlyBrand = opts.onlyBrand ? String(opts.onlyBrand).toLowerCase() : '';
+    const limit = opts.limit || 4;
+    if (!q || !state.catalog.products.length) return { matches: [], intentCategories: [], altBrands: [] };
+
+    const matchedIntents = COPILOT_INTENTS.filter((it) => it.keys.some((k) => q.includes(k)));
+    const intentCategories = new Set();
+    const boostTerms = [];
+    matchedIntents.forEach((it) => {
+      it.categories.forEach((c) => intentCategories.add(c.toLowerCase()));
+      it.terms.forEach((t) => boostTerms.push(t.toLowerCase()));
+    });
+
+    const rawTokens = q.replace(/[^a-z0-9./+\-\s]/g, ' ').split(/\s+/).filter((t) => t.length >= 2);
+    const meaningful = rawTokens.filter((t) => !COPILOT_STOPWORDS.has(t));
+    const tokens = meaningful.length ? meaningful : rawTokens;
+
+    const prods = state.catalog.products;
+    const hay = state.index.searchHaystack;
+    const scored = [];
+
+    for (let i = 0; i < prods.length; i++) {
+      const p = prods[i];
+      const brLow = String(p.brand || '').toLowerCase();
+      if (onlyBrand && brLow !== onlyBrand) continue;
+      if (excludeBrands.has(brLow)) continue;
+
+      const nameLow = String(p.name || '').toLowerCase();
+      const modelLow = String(p.model || '').toLowerCase();
+      const catLow = String(p.category || '').toLowerCase();
+      const h = hay[i] || `${nameLow} ${modelLow} ${brLow} ${catLow}`;
+
+      let s = 0;
+      if (intentCategories.has(catLow)) s += 55;
+      for (let bt = 0; bt < boostTerms.length; bt++) {
+        const term = boostTerms[bt];
+        if (nameLow.includes(term)) s += 42;
+        else if (h.includes(term)) s += 16;
+      }
+      if (modelLow && modelLow === q) s += 260;
+      if (nameLow.includes(q) && q.length >= 3) s += 140;
+
+      let tokenHits = 0;
+      for (let t = 0; t < tokens.length; t++) {
+        const tk = tokens[t];
+        if (modelLow && modelLow.includes(tk)) { s += 70; tokenHits++; }
+        else if (nameLow.includes(tk)) { s += 45; tokenHits++; }
+        else if (brLow.includes(tk)) { s += 40; tokenHits++; }
+        else if (catLow.includes(tk)) { s += 30; tokenHits++; }
+        else if (h.includes(tk)) { s += 12; tokenHits++; }
+      }
+      if (s <= 0) continue;
+      if (tokens.length > 1 && tokenHits === tokens.length) s += 35;
+      if (p.image && /^https?:\/\//i.test(p.image)) s += 6;
+      if (p.pdf) s += 4;
+      if (p.status === 'In Stock') s += 3;
+      scored.push({ p, s });
+    }
+
+    scored.sort((a, b) => (b.s - a.s) || (a.p.name || '').localeCompare(b.p.name || ''));
+
+    // Diversify top picks across brands when showing general results
+    const matches = [];
+    const seenBrandCounts = new Map();
+    for (let i = 0; i < scored.length && matches.length < limit; i++) {
+      const item = scored[i].p;
+      const bKey = String(item.brand || '').toLowerCase();
+      const bCnt = seenBrandCounts.get(bKey) || 0;
+      if (!onlyBrand && matches.length < 3 && bCnt >= 2 && scored.length > limit * 2) continue;
+      matches.push(item);
+      seenBrandCounts.set(bKey, bCnt + 1);
+    }
+    if (matches.length < limit) {
+      for (let i = 0; i < scored.length && matches.length < limit; i++) {
+        if (!matches.includes(scored[i].p)) matches.push(scored[i].p);
+      }
+    }
+
+    // Gather up to 5 alternative brand names matching the query
+    const shownBrands = new Set(matches.map((m) => String(m.brand || '').toLowerCase()));
+    const altBrands = [];
+    const seenAlt = new Set();
+    for (let i = 0; i < scored.length && altBrands.length < 5; i++) {
+      const bn = String(scored[i].p.brand || '').trim();
+      const bl = bn.toLowerCase();
+      if (bn && !shownBrands.has(bl) && !seenAlt.has(bl)) {
+        seenAlt.add(bl);
+        altBrands.push(bn);
+      }
+    }
+
+    return { matches, intentCategories: Array.from(intentCategories), altBrands };
+  }
+
+  function renderCopilotProductCard(p) {
+    const imgUrl = getFastImgSrc(p.image);
+    const refAttr = p.image && p.image.startsWith('idb:') ? `data-media-ref="${escapeHtml(p.image)}"` : '';
+    const hasPrice = hasValidPrice(p.price);
+    const priceText = hasPrice ? formatPriceAED(p.price) : 'Request Quote';
+    const qtyNote = copilotState.qty ? `\n• Quantity: ${copilotState.qty}` : '';
+    const prodSlug = state.index.idToSlug.get(p.id) || slugify(p.name || p.model || p.id);
+    const waMsg = `Hello IKONIX Calibration Qatar,\nI used the IKONIX Product Advisor and would like a quote for:\n\n• Product: ${p.name}\n• Brand: ${p.brand}\n• Model: ${p.model || '-'}${qtyNote}\n• Link: ${SITE_BASE_URL}/product-view/${prodSlug}`;
+    return `
+      <div class="copilot-product-card">
+        <div class="flex items-start gap-2.5">
+          <div class="w-16 h-16 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+            <img src="${escapeHtml(imgUrl)}" ${refAttr} alt="${escapeHtml(p.brand)} ${escapeHtml(p.name)} in Qatar" loading="lazy" decoding="async" class="max-w-full max-h-full object-contain" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-extrabold uppercase tracking-wide text-brand-600 truncate">${escapeHtml(p.brand)}</div>
+            <div class="text-xs font-bold text-charcoal-900 leading-snug line-clamp-2">${escapeHtml(p.name)}</div>
+            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              ${p.model ? `<span class="text-[10px] font-mono text-zinc-500 truncate">${escapeHtml(p.model)}</span>` : ''}
+              <span class="text-[11px] font-extrabold ${hasPrice ? 'text-brand-600' : 'text-zinc-600'}">${escapeHtml(priceText)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <button type="button" data-copilot-view="${escapeHtml(p.id)}" class="flex-1 min-w-[88px] px-2.5 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[10px] font-bold transition cursor-pointer">View Product</button>
+          <a href="${makeWhatsAppUrl(waMsg)}" target="_blank" rel="noopener" class="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">Request Quote (WhatsApp)</a>
+          <button type="button" data-copilot-compare="${escapeHtml(p.brand)}" class="w-full px-2.5 py-1 rounded-full border border-zinc-200 hover:border-brand-600 text-zinc-600 hover:text-brand-600 text-[10px] font-bold transition cursor-pointer">Compare / Alternative Brands</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function appendCopilotLeadForm(reason = 'Product Enquiry') {
+    copilotState.leadContext = reason;
+    const summaryBits = [];
+    if (copilotState.lastQuery) summaryBits.push(`Need: ${copilotState.lastQuery}`);
+    if (copilotState.qty) summaryBits.push(`Qty: ${copilotState.qty}`);
+    const contextText = summaryBits.length ? summaryBits.join(' • ') : reason;
+    appendCopilotMsg(`
+      <div class="copilot-msg-bot border-brand-200 bg-brand-50/40">
+        <div class="font-heading font-extrabold text-xs text-charcoal-900 mb-1">${escapeHtml(reason)} — Quick Details</div>
+        <p class="text-[11px] text-zinc-600 mb-2.5">Share your details and our Al Wakrah, Qatar team will reply with QAR pricing &amp; availability. (${escapeHtml(contextText)})</p>
+        <form class="copilot-lead-form space-y-2">
+          <input name="name" type="text" required placeholder="Your Name *" class="w-full px-3 py-2 text-xs rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-brand-600" />
+          <input name="email" type="email" required placeholder="Email Address *" class="w-full px-3 py-2 text-xs rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-brand-600" />
+          <input name="whatsapp" type="tel" required placeholder="WhatsApp Number (+974...) *" class="w-full px-3 py-2 text-xs rounded-lg border border-zinc-300 bg-white focus:outline-none focus:border-brand-600" />
+          <button type="submit" class="w-full py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition cursor-pointer">Submit Enquiry</button>
+        </form>
+      </div>
+    `, 'bot');
+  }
+
+  function renderCopilotWelcome() {
+    const box = document.getElementById('copilot-messages');
+    if (box) box.innerHTML = '';
+    copilotState.lastQuery = '';
+    copilotState.lastMatches = [];
+    copilotState.lastBrandExcluded = new Set();
+    copilotState.qty = '';
+    copilotState.initialized = true;
+    appendCopilotMsg(`
+      <div class="copilot-msg-bot">
+        <div class="font-heading font-extrabold text-sm text-charcoal-900 mb-1">Hi! I'm the IKONIX Product Advisor 👋</div>
+        <p class="text-xs text-zinc-600 leading-relaxed">
+          Based in <strong>Al Wakrah, Qatar</strong> — tell me what you need to measure or inspect in plain English, and I'll match real instruments from our <strong>${state.catalog.products.length.toLocaleString()}+</strong> product catalog across <strong>${state.catalog.brands.length}</strong> brands.
+        </p>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <button type="button" data-copilot-quick="Cooking oil tester for kitchen" class="copilot-chip">Cooking oil tester</button>
+          <button type="button" data-copilot-quick="Data logger for cold room" class="copilot-chip">Cold room logger</button>
+          <button type="button" data-copilot-quick="Thermal camera for electrical inspection" class="copilot-chip">Thermal camera</button>
+          <button type="button" data-copilot-quick="Digital multimeter" class="copilot-chip">Digital multimeter</button>
+          <button type="button" data-copilot-quick="Pressure calibrator" class="copilot-chip">Pressure calibrator</button>
+        </div>
+      </div>
+    `, 'bot');
+  }
+
+  function handleCopilotQuery(rawText, opts = {}) {
+    const q = String(rawText || '').trim();
+    if (!q) return;
+    if (!opts.silentUser) appendCopilotMsg(q, 'user');
+
+    const qLow = q.toLowerCase();
+    // Calibration / contact intent
+    if (/(calibrat(e|ion)|certificate|iso|traceable|service center|location|address|phone|email)/.test(qLow) &&
+        !/(pressure calibrator|loop calibrator|process calibrator|calibration tool)/.test(qLow)) {
+      appendCopilotMsg(`
+        <div class="copilot-msg-bot">
+          <div class="font-heading font-bold text-xs text-charcoal-900 mb-1">IKONIX Calibration Qatar — Support &amp; Calibration</div>
+          <p class="text-xs text-zinc-600 leading-relaxed">
+            We support customers across <strong>Al Wakrah, Doha, and Qatar</strong> with measurement equipment, ISO/IEC 17025 traceable calibration coordination, and prompt QAR quotations.
+            <br /><br />
+            📍 2nd Floor, Al Wakra Office, S6-1, 73 Street 720, Al Wakrah, Qatar<br />
+            📞 +974 3040 5104 &bull; ✉️ info@ikonixcalibration.com
+          </p>
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            <button type="button" data-copilot-open-lead="Calibration Request" class="copilot-chip">Request Calibration Form</button>
+            <a href="${makeWhatsAppUrl('Hello IKONIX Calibration Qatar, I would like to enquire about calibration support: ' + q)}" target="_blank" rel="noopener" class="copilot-chip !border-emerald-300 !text-emerald-700 hover:!bg-emerald-600 hover:!text-white">WhatsApp Now</a>
+          </div>
+        </div>
+      `, 'bot');
+      return;
+    }
+
+    if (!opts.isCompare) {
+      copilotState.lastQuery = q;
+      copilotState.lastBrandExcluded = new Set();
+    }
+
+    const { matches, altBrands } = findCopilotMatches(copilotState.lastQuery || q, {
+      excludeBrands: opts.excludeBrands,
+      onlyBrand: opts.onlyBrand,
+      limit: 4
+    });
+    copilotState.lastMatches = matches;
+
+    if (!matches.length) {
+      appendCopilotMsg(`
+        <div class="copilot-msg-bot">
+          <div class="font-heading font-bold text-xs text-charcoal-900 mb-1">No exact match found for "${escapeHtml(q)}"</div>
+          <p class="text-xs text-zinc-600">Try shorter keywords like <em>multimeter</em>, <em>thermal camera</em>, <em>data logger</em>, <em>cooking oil</em>, or share your requirement so our Qatar team can source it for you.</p>
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            <button type="button" data-copilot-open-lead="Custom Instrument Sourcing" class="copilot-chip">Request Custom Quote</button>
+            <button type="button" data-copilot-quick="Clamp meter" class="copilot-chip">Clamp meter</button>
+            <button type="button" data-copilot-quick="Water quality meter" class="copilot-chip">Water quality</button>
+          </div>
+        </div>
+      `, 'bot');
+      return;
+    }
+
+    const headingText = opts.onlyBrand
+      ? `Here are matching <strong>${escapeHtml(opts.onlyBrand)}</strong> options from our Qatar catalog:`
+      : (opts.isCompare
+        ? `Here are <strong>alternative brand</strong> options matching "<em>${escapeHtml(copilotState.lastQuery)}</em>":`
+        : `I found <strong>${matches.length}</strong> strong match${matches.length === 1 ? '' : 'es'} for "<em>${escapeHtml(q)}</em>":`);
+
+    const altBrandChips = altBrands.length
+      ? `<div class="mt-2 pt-2 border-t border-zinc-100">
+           <div class="text-[11px] font-semibold text-zinc-500 mb-1.5">Need a different brand?</div>
+           <div class="flex flex-wrap gap-1.5">
+             ${altBrands.map((bn) => `<button type="button" data-copilot-brand="${escapeHtml(bn)}" class="copilot-chip">${escapeHtml(bn)}</button>`).join('')}
+           </div>
+         </div>`
+      : '';
+
+    const qtyChips = !opts.isCompare
+      ? `<div class="mt-2 pt-2 border-t border-zinc-100">
+           <div class="text-[11px] font-semibold text-zinc-500 mb-1.5">How many units do you need?</div>
+           <div class="flex flex-wrap gap-1.5">
+             ${['1', '2–5', '6–10', 'More than 20'].map((qVal) => `<button type="button" data-copilot-qty="${escapeHtml(qVal)}" class="copilot-chip ${copilotState.qty === qVal ? 'selected' : ''}">${escapeHtml(qVal)}</button>`).join('')}
+           </div>
+         </div>`
+      : '';
+
+    appendCopilotMsg(`
+      <div class="copilot-msg-bot">${headingText}</div>
+      <div class="space-y-2">
+        ${matches.map(renderCopilotProductCard).join('')}
+      </div>
+      <div class="copilot-msg-bot">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-charcoal-900">Want a formal QAR quotation?</span>
+          <button type="button" data-copilot-open-lead="Formal QAR Quotation" class="copilot-chip">Open Lead Form</button>
+        </div>
+        ${qtyChips}
+        ${altBrandChips}
+      </div>
+    `, 'bot');
+  }
+
+  function openCopilotDrawer(initialQuery = '') {
+    const drawer = document.getElementById('copilot-drawer');
+    const backdrop = document.getElementById('copilot-backdrop');
+    if (!drawer || !backdrop) return;
+    if (!copilotState.initialized) renderCopilotWelcome();
+    copilotState.open = true;
+    backdrop.classList.remove('hidden');
+    requestAnimationFrame(() => drawer.classList.add('open'));
+    document.body.style.overflow = 'hidden';
+    updateCopilotFabVisibility();
+    if (initialQuery) handleCopilotQuery(initialQuery);
+    else setTimeout(() => document.getElementById('copilot-chat-input')?.focus(), 180);
+  }
+
+  function closeCopilotDrawer() {
+    const drawer = document.getElementById('copilot-drawer');
+    const backdrop = document.getElementById('copilot-backdrop');
+    if (!drawer || !backdrop) return;
+    copilotState.open = false;
+    drawer.classList.remove('open');
+    backdrop.classList.add('hidden');
+    document.body.style.overflow = '';
+    updateCopilotFabVisibility();
+  }
+
+  function bindCopilotEvents() {
+    // Homepage Advisor bar submit
+    document.getElementById('home-copilot-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('home-copilot-input');
+      const val = (inp?.value || '').trim();
+      openCopilotDrawer(val);
+    });
+
+    // Homepage quick-suggestion chips
+    document.querySelectorAll('[data-copilot-chip]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const q = btn.getAttribute('data-copilot-chip') || '';
+        const inp = document.getElementById('home-copilot-input');
+        if (inp) inp.value = q;
+        openCopilotDrawer(q);
+      });
+    });
+
+    // Floating launcher, close, backdrop, reset, calibration
+    document.getElementById('copilot-fab')?.addEventListener('click', () => openCopilotDrawer());
+    document.getElementById('copilot-close-btn')?.addEventListener('click', closeCopilotDrawer);
+    document.getElementById('copilot-backdrop')?.addEventListener('click', closeCopilotDrawer);
+    document.getElementById('copilot-reset-btn')?.addEventListener('click', renderCopilotWelcome);
+    document.getElementById('copilot-calibration-btn')?.addEventListener('click', () => {
+      appendCopilotLeadForm('Calibration Support Request');
+    });
+
+    // Chat input submit
+    document.getElementById('copilot-chat-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('copilot-chat-input');
+      const val = (inp?.value || '').trim();
+      if (!val) return;
+      inp.value = '';
+      handleCopilotQuery(val);
+    });
+
+    // Delegated actions inside chat messages
+    document.getElementById('copilot-messages')?.addEventListener('click', (e) => {
+      const viewBtn = e.target.closest('[data-copilot-view]');
+      if (viewBtn) {
+        const id = viewBtn.getAttribute('data-copilot-view');
+        closeCopilotDrawer();
+        openProductModal(id);
+        return;
+      }
+      const cmpBtn = e.target.closest('[data-copilot-compare]');
+      if (cmpBtn) {
+        const b = String(cmpBtn.getAttribute('data-copilot-compare') || '').toLowerCase();
+        if (b) copilotState.lastBrandExcluded.add(b);
+        copilotState.lastMatches.forEach((m) => {
+          if (m.brand) copilotState.lastBrandExcluded.add(String(m.brand).toLowerCase());
+        });
+        appendCopilotMsg(`Show alternative brands to ${cmpBtn.getAttribute('data-copilot-compare')}`, 'user');
+        handleCopilotQuery(copilotState.lastQuery, { isCompare: true, silentUser: true, excludeBrands: copilotState.lastBrandExcluded });
+        return;
+      }
+      const brBtn = e.target.closest('[data-copilot-brand]');
+      if (brBtn) {
+        const bn = brBtn.getAttribute('data-copilot-brand');
+        appendCopilotMsg(`Show ${bn} options`, 'user');
+        handleCopilotQuery(copilotState.lastQuery, { isCompare: true, silentUser: true, onlyBrand: bn });
+        return;
+      }
+      const qtyBtn = e.target.closest('[data-copilot-qty]');
+      if (qtyBtn) {
+        const qVal = qtyBtn.getAttribute('data-copilot-qty');
+        copilotState.qty = qVal;
+        qtyBtn.parentElement?.querySelectorAll('[data-copilot-qty]').forEach((b) => b.classList.toggle('selected', b === qtyBtn));
+        appendCopilotMsg(`Quantity needed: ${qVal}`, 'user');
+        appendCopilotMsg(`
+          <div class="copilot-msg-bot">
+            Got it — noted <strong>${escapeHtml(qVal)}</strong> unit${qVal === '1' ? '' : 's'}. Your WhatsApp quote buttons now include this quantity. Would you like our Al Wakrah team to send a formal QAR quotation?
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" data-copilot-open-lead="Formal Quote (${escapeHtml(qVal)} units)" class="copilot-chip">Share Contact Details</button>
+              <a href="${makeWhatsAppUrl(`Hello IKONIX Calibration Qatar, I need ${qVal} unit(s) for: ${copilotState.lastQuery || 'Test & Measurement Instruments'}. Please share a QAR quotation.`)}" target="_blank" rel="noopener" class="copilot-chip !border-emerald-300 !text-emerald-700 hover:!bg-emerald-600 hover:!text-white">WhatsApp Us</a>
+            </div>
+          </div>
+        `, 'bot');
+        return;
+      }
+      const quickBtn = e.target.closest('[data-copilot-quick]');
+      if (quickBtn) {
+        handleCopilotQuery(quickBtn.getAttribute('data-copilot-quick'));
+        return;
+      }
+      const leadBtn = e.target.closest('[data-copilot-open-lead]');
+      if (leadBtn) {
+        appendCopilotLeadForm(leadBtn.getAttribute('data-copilot-open-lead') || 'Product Enquiry');
+      }
+    });
+
+    // Quick lead form submission inside chat (100% client-side — WhatsApp / Email handoff)
+    document.getElementById('copilot-messages')?.addEventListener('submit', (e) => {
+      const form = e.target.closest('.copilot-lead-form');
+      if (!form) return;
+      e.preventDefault();
+      const fd = new FormData(form);
+      const name = String(fd.get('name') || '').trim();
+      const email = String(fd.get('email') || '').trim();
+      const wa = String(fd.get('whatsapp') || '').trim();
+      if (!name || !email || !wa) return;
+      const msgBody = `Hello IKONIX Calibration Qatar,\nEnquiry Type: ${copilotState.leadContext}\nName: ${name}\nEmail: ${email}\nWhatsApp: ${wa}\nRequirement: ${copilotState.lastQuery || '-'}\nQuantity: ${copilotState.qty || 'To be confirmed'}\n\nPlease share availability and a formal QAR quotation.`;
+      const mailHref = `mailto:info@ikonixcalibration.com?subject=${encodeURIComponent(`${copilotState.leadContext} — ${name}`)}&body=${encodeURIComponent(msgBody)}`;
+      form.querySelector('button[type="submit"]')?.setAttribute('disabled', 'true');
+      appendCopilotMsg(`
+        <div class="copilot-msg-bot border-emerald-200 bg-emerald-50/70">
+          <div class="font-heading font-bold text-xs text-emerald-800 mb-1">Thanks, ${escapeHtml(name)}! Your request is ready to send.</div>
+          <p class="text-[11px] text-zinc-700 leading-relaxed mb-2.5">Click below to send your pre-filled enquiry directly to our Al Wakrah, Qatar desk for the fastest response:</p>
+          <div class="flex flex-wrap gap-1.5">
+            <a href="${makeWhatsAppUrl(msgBody)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Send on WhatsApp (+974 3040 5104)</a>
+            <a href="${mailHref}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white hover:bg-brand-50 text-brand-700 border border-brand-200 text-[11px] font-bold">Send via Email</a>
+          </div>
+        </div>
+      `, 'bot');
+    });
+
+    // Escape closes Copilot drawer
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && copilotState.open) closeCopilotDrawer();
+    });
+  }
+
   /* ---------------- Boot ---------------- */
   function init() {
     try { ['ikonix_uae_meta_v9','ikonix_uae_meta_v10','ikonix_uae_catalog_v8','ikonix_uae_catalog_v9','ikonix_uae_catalog_v10','ikonix_uae_meta_v11','ikonix_uae_meta_v12','ikonix_uae_meta_v13'].forEach((k) => localStorage.removeItem(k)); } catch {}
@@ -3533,6 +4035,7 @@
     initPromoCarousel();
     initProductsInfiniteScroll();
     bindEvents();
+    bindCopilotEvents();
 
     const initialParsed = getCurrentRouteParsed();
 
@@ -3545,6 +4048,7 @@
       navigate('products', { preserveFilters: true, scroll: false, replace: true });
     }
     refreshIcons();
+    updateCopilotFabVisibility();
     refreshCategorySeoAsync();
     if (!loadedSync) {
       // Only fetch externally if no embedded catalog is present (e.g. dev mode)
